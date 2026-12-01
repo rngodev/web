@@ -16,6 +16,17 @@ export interface PostMeta {
 
 export const posts: PostMeta[] = [
   {
+    slug: "batch-channel",
+    title: "Batch Channel",
+    excerpt: "Load lots of backdated data in batches, or in bulk with CSV files.",
+    date: "2026-11-30",
+    type: "release-notes",
+    releases: [
+      { repo: "rngo", version: "0.42.0" },
+      { repo: "agent", version: "0.8.0" },
+    ],
+  },
+  {
     slug: "stabilizing",
     title: "Stabilizing",
     excerpt: "Version the spec format, tighten the Rust API and fail loudly on invalid specs.",

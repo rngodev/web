@@ -9,6 +9,7 @@ import { generatorTypeMarkdown, GeneratorTypePage } from "./views/docs/spec/gene
 import { PostPage } from "./views/blog/page";
 import { posts } from "./views/blog/posts";
 
+import batchChannelPost from "./views/blog/posts/release-notes/batch-channel.md?raw";
 import stabilizingPost from "./views/blog/posts/release-notes/stabilizing.md?raw";
 import prototypesAndScenariosPost from "./views/blog/posts/release-notes/prototypes-and-scenarios.md?raw";
 import breakStuffPost from "./views/blog/posts/release-notes/break-stuff.md?raw";
@@ -27,9 +28,11 @@ import aBetterRunLog from "./views/blog/posts/release-notes/a-better-run-log.md?
 import platformOverview from "./views/docs/platform/overview.md?raw";
 import format from "./views/docs/spec/format.md?raw";
 import formatSql from "./views/docs/spec/format/sql.md?raw";
+import formatCsv from "./views/docs/spec/format/csv.md?raw";
 import formatTemplate from "./views/docs/spec/format/template.md?raw";
 import channelExec from "./views/docs/spec/channel/exec.md?raw";
 import channelStream from "./views/docs/spec/channel/stream.md?raw";
+import channelBatch from "./views/docs/spec/channel/batch.md?raw";
 import signalSql from "./views/docs/spec/signal/sql.md?raw";
 import schemaOverview from "./views/docs/spec/overview.md?raw";
 import cliOverview from "./views/docs/cli/overview.md?raw";
@@ -137,6 +140,7 @@ app.get("/blog", (c) =>
 // Registers both the rendered HTML route and its raw-markdown ({path}.md) counterpart,
 // so adding a new blog post only means adding one entry here and to posts.ts.
 const blogMarkdown: Record<string, string> = {
+  "batch-channel": batchChannelPost,
   stabilizing: stabilizingPost,
   "prototypes-and-scenarios": prototypesAndScenariosPost,
   "break-stuff": breakStuffPost,
@@ -234,10 +238,12 @@ docsPage("/docs/spec/signal", "Spec", "Signal", signal);
 docsPage("/docs/spec/generator", "Spec", "Generator", generator);
 docsPage("/docs/spec", "Spec", "Overview", schemaOverview);
 docsPage("/docs/spec/format", "Spec", "Format", format);
+docsPage("/docs/spec/format/csv", "Spec", "format/csv", formatCsv);
 docsPage("/docs/spec/format/sql", "Spec", "format/sql", formatSql);
 docsPage("/docs/spec/format/template", "Spec", "format/template", formatTemplate);
 docsPage("/docs/spec/channel/exec", "Spec", "channel/exec", channelExec);
 docsPage("/docs/spec/channel/stream", "Spec", "channel/stream", channelStream);
+docsPage("/docs/spec/channel/batch", "Spec", "channel/batch", channelBatch);
 docsPage("/docs/spec/signal/sql", "Spec", "signal/sql", signalSql);
 docsPage("/docs/cli", "CLI", "Overview", cliOverview);
 docsPage("/docs/cli/init", "CLI", "init", cliInit);
