@@ -1,4 +1,4 @@
-This week in [rngo 0.42.0](https://github.com/rngodev/rngo/releases/tag/0.42.0), I added a **batch** channel, which makes loading lots of backdated data much faster.
+This week in [rngo 0.42.0](https://github.com/rngodev/rngo/releases/tag/0.42.0) and [rngo agent 0.8.0](https://github.com/rngodev/agent/releases/tag/0.8.0), I added a **batch** channel, which makes loading lots of backdated data much faster.
 
 ## The Problem
 
@@ -19,7 +19,11 @@ The new [`batch`](/docs/spec/channel/batch) channel appends inputs to temporary 
 
 ```yaml
 type: batch
-command: psql -X -q -1 -v ON_ERROR_STOP=1 -f "$RNGO_BATCH_FILE" "$DATABASE_URL"
+command: >-
+  psql -X -q -1
+  -v ON_ERROR_STOP=1
+  -f "$RNGO_BATCH_FILE"
+  "$DATABASE_URL"
 size: 5000
 format:
   type: sql
@@ -39,7 +43,12 @@ Together, these let you load data with `\copy`:
 ```yaml
 type: batch
 split: effect
-command: psql -X -v ON_ERROR_STOP=1 "$DATABASE_URL" -c "\copy $RNGO_BATCH_TABLE_QUOTED ($RNGO_BATCH_COLUMNS_QUOTED) FROM pstdin WITH (FORMAT csv)"
+command: >-
+  psql -X
+  -v ON_ERROR_STOP=1
+  "$DATABASE_URL"
+  -c "\copy $RNGO_BATCH_TABLE_QUOTED ($RNGO_BATCH_COLUMNS_QUOTED)
+  FROM pstdin WITH (FORMAT csv)"
 size: 5000
 format:
   type: csv

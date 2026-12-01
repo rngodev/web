@@ -92,7 +92,11 @@ Load each batch of SQL inserts in a single transaction with `psql`.
 
 ```yaml
 type: batch
-command: psql -X -q -1 -v ON_ERROR_STOP=1 -f "$RNGO_BATCH_FILE" "$DATABASE_URL"
+command: >-
+  psql -X -q -1
+  -v ON_ERROR_STOP=1
+  -f "$RNGO_BATCH_FILE"
+  "$DATABASE_URL"
 format:
   type: sql
 ```
@@ -104,7 +108,12 @@ Bulk load one CSV file per effect with `\copy`.
 ```yaml
 type: batch
 split: effect
-command: psql -X -v ON_ERROR_STOP=1 "$DATABASE_URL" -c "\copy $RNGO_BATCH_TABLE_QUOTED ($RNGO_BATCH_COLUMNS_QUOTED) FROM pstdin WITH (FORMAT csv)"
+command: >-
+  psql -X
+  -v ON_ERROR_STOP=1
+  "$DATABASE_URL"
+  -c "\copy $RNGO_BATCH_TABLE_QUOTED ($RNGO_BATCH_COLUMNS_QUOTED)
+  FROM pstdin WITH (FORMAT csv)"
 format:
   type: csv
 ```
