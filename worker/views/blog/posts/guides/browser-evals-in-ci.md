@@ -1,0 +1,320 @@
+[Takeoff](https://github.com/rngodev/takeoff) is a small app I use to show how I evaluate code with rngo instead of reading it. Every pull request gets its own preview, and on every push, `rngo eval` seeds that preview's database, calls its API, and now drives its UI in a headless browser: every page and every link. If anything breaks, the PR's check fails and says where.
+
+This is how it's set up. The run it describes is [this one](https://github.com/rngodev/takeoff/actions/runs/47370321262), on [takeoff#12](https://github.com/rngodev/takeoff/pull/12), the PR that added the browser effects.
+
+## The app
+
+Takeoff is a React SPA with a Hono API, served by one Cloudflare Worker, with data in Neon Postgres. Its UI has three pages:
+
+- `/`: every take, a pundit chip for each pundit, and stats.
+- `/takes/:slug`: one take, a back link and a chip for its pundit, and the pundit's other takes.
+- `/pundits/:slug`: one pundit and their takes.
+
+Plus a header on every page with a logo, two nav links and a mobile menu.
+
+## The preview
+
+The `PR preview` workflow runs on every push to a PR (`opened`, `reopened`, `synchronize`). Its `deploy` job:
+
+1. Creates a Neon branch for the PR, `preview/pr-<number>` (or reuses it on later pushes).
+2. Resets that branch to its parent on every push after the first. The spec seeds with a fixed seed, so a second eval on the same data would collide with the first one's rows.
+3. Runs the migrations, builds the app, and deploys a Worker named `takeoff-pr-<number>` at `pr-<number>-preview.takeoff.social`, with the branch's connection string as a secret.
+4. Smoke-tests `/api/takes` until the new hostname answers.
+
+Then the `simulate` job runs the eval against it, and a `cleanup` job deletes the Worker and the branch when the PR closes.
+
+## The spec
+
+Takeoff's `.rngo/spec.yml` has two prototypes:
+
+```yaml
+key: takeoff
+seed: 1
+prototypes:
+  backfill:
+    start: now - days(31)
+    end: now
+    channel: db
+    scenarios:
+      ci:
+        start: now - days(5)
+  realtime:
+    start: now
+    end: now + minutes(3)
+    channel: api
+```
+
+- `backfill` effects (`users.create`, `pundits.create`, `takes.create`, `positions.create`, `resolutions.create` and the rest) write rows through the `db` channel, which pipes SQL into `psql`. The `ci` scenario cuts the backfill from 31 days to 5, which is a few hundred takes and a handful of pundits.
+- `realtime` effects hit the app once the data is in. Before this change, that meant the API only: the `api` channel renders each input as a `curl` command.
+
+## The browser channel
+
+The new `browser` channel is an `exec` channel: rngo runs one shell command per input. Each input is a browser action, a list of steps, and the command hands it to a script:
+
+```yaml
+# Each input is one browser action: a list of steps that scripts/browse.mjs
+# runs in Lightpanda against API_BASE_URL. The action goes in on stdin through
+# a quoted heredoc, so no generated text needs shell quoting.
+format:
+  type: template
+  template: |
+    node scripts/browse.mjs <<'RNGO_ACTION'
+    {{json data}}
+    RNGO_ACTION
+type: exec
+```
+
+The heredoc matters: take headlines and pundit names are generated text, and passing them as a quoted argument would break on the first apostrophe.
+
+`scripts/browse.mjs` connects to [Lightpanda](https://github.com/lightpanda-io/browser), a headless browser built for automation, over the Chrome DevTools Protocol with `puppeteer-core`, and runs the steps:
+
+```js
+//   { "goto": "/takes/abc" }                    open a path
+//   { "see": "h1", "text": "All rookies ..." }  wait for an element (containing text)
+//   { "click": "header nav a", "text": "Takes" } click an element (containing text)
+//   { "path": "/" }                             wait for the URL path
+//   { "pathStartsWith": "/takes/" }             wait for a URL path with this prefix
+//   { "count": "tbody tr" }                     print how many elements match
+```
+
+It exits non-zero when a step fails, the page throws, the console logs an error, a request fails, or a response has an error status (unless the action allows it, as the not-found pages do). It prints each step it passed to stdout and each problem to stderr.
+
+That's all rngo needs. The `exec` channel records stdout lines as `info` outputs and stderr lines as `error` outputs, both tied to the input, plus an error when the command exits non-zero. So every failure in the log knows which action, which page and why.
+
+## One effect per action
+
+There are 16 `browser.*` effects, one for each thing a user can do:
+
+| Page   | Effects                                                                                         |
+| ------ | ----------------------------------------------------------------------------------------------- |
+| Home   | `browser.home.visit`, `.pundit-chip.click`, `.take-link.click`, `.pundit-link.click`            |
+| Take   | `browser.take.visit`, `.back-link.click`, `.pundit-chip.click`, `.more-takes.click`, `.missing` |
+| Pundit | `browser.pundit.visit`, `.back-link.click`, `.take-link.click`, `.missing`                      |
+| Header | `browser.header.logo.click`, `.nav.click`, `.menu.click`                                        |
+
+They use the seeded data instead of hardcoded slugs. A `reference` generator picks a row that a `backfill` effect wrote, so the browser opens pages that exist in this preview's database and checks for the text that was seeded:
+
+```yaml
+# Each visit takes a take that hasn't been visited yet (cursor: unique), so a
+# run opens as many distinct take pages as its rate allows.
+prototype: realtime
+channel: browser
+trigger: hz(12, minute)
+generator:
+  type: function
+  expression: >-
+    {'steps': [
+      {'goto': '/takes/' + take.slug},
+      {'see': 'h1', 'text': take.headline}
+    ]}
+  variables:
+    take:
+      type: reference
+      effect: takes.create
+      cursor: unique
+```
+
+`cursor: unique` hands out each take once, so the visits spread across the data instead of landing on the same few pages. `browser.pundit.visit` does the same for pundits, at a rate that reaches all of them.
+
+Clicks work the same way. The mobile menu effect opens a take, opens the menu, and follows one of its links:
+
+```yaml
+# The mobile menu: open it, then follow one of its links.
+prototype: realtime
+channel: browser
+trigger: hz(2, minute)
+generator:
+  type: function
+  expression: >-
+    {'steps': [
+      {'goto': '/takes/' + take.slug},
+      {'see': 'h1', 'text': take.headline},
+      {'click': 'header button[aria-label="Toggle menu"]'},
+      {'click': 'header > div.border-t a', 'text': link},
+      {'path': '/'},
+      {'see': 'h1', 'text': 'accountability'}
+    ]}
+  variables:
+    take:
+      type: reference
+      effect: takes.create
+    link:
+      type: select
+      options:
+        - generator: { type: constant, value: Takes }
+        - generator: { type: constant, value: Pundits }
+```
+
+## Signals: what fails the check
+
+Signals are SQL queries over the run's log, checked once the simulation ends. `rngo eval` exits non-zero if any fails, which fails the job. There are four for the browser.
+
+No action failed:
+
+```yaml
+type: sql
+query: >
+  select count(*) from outputs
+  where channel = 'browser' and level = 'error';
+expect: result == 0
+```
+
+Every action succeeded at least once, so a broken rate or a skipped effect can't hide a page:
+
+```yaml
+type: sql
+query: >
+  select count(distinct i.effect) from inputs i
+  where i.effect like 'browser.%'
+  and exists (
+    select 1 from outputs o where o.input_id = i.id and o.channel = 'browser'
+  )
+  and not exists (
+    select 1 from outputs o
+    where o.input_id = i.id and o.channel = 'browser' and o.level = 'error'
+  );
+expect: result == 16
+```
+
+The home page lists every seeded take. `browser.home.visit` ends with a `count: tbody tr` step, and the signal compares the count it printed with the number of `takes.create` inputs:
+
+```yaml
+type: sql
+query: >
+  select case when count(*) = 0 then -1 else sum(
+    cast(substr(o.data, length('count tbody tr: ') + 1) as integer)
+      != (select count(*) from inputs where effect = 'takes.create')
+  ) end
+  from outputs o
+  join inputs i on i.id = o.input_id
+  where i.effect = 'browser.home.visit'
+  and o.data like 'count tbody tr: %';
+expect: result == 0
+```
+
+And every pundit page was opened (`browser-visited-every-pundit`). These sit next to the API signals that were already there, which check that the API's responses match the seeded rows field by field.
+
+## Running it in CI
+
+The `simulate` job installs rngo from its GitHub release, installs the app's dev dependencies (for `puppeteer-core`), and starts Lightpanda:
+
+```yaml
+- name: Start Lightpanda
+  run: |
+    gh release download "$LIGHTPANDA_VERSION" --repo lightpanda-io/browser \
+      --pattern lightpanda-x86_64-linux --dir "$RUNNER_TEMP/lightpanda"
+    chmod +x "$RUNNER_TEMP/lightpanda/lightpanda-x86_64-linux"
+    "$RUNNER_TEMP/lightpanda/lightpanda-x86_64-linux" serve --host 127.0.0.1 --port 9222 \
+      > "$RUNNER_TEMP/lightpanda.log" 2>&1 &
+    curl -sS --fail --retry 10 --retry-delay 1 --retry-all-errors \
+      http://127.0.0.1:9222/json/version
+  env:
+    GH_TOKEN: ${{ github.token }}
+    LIGHTPANDA_VERSION: "1.0.7"
+    LIGHTPANDA_DISABLE_TELEMETRY: "true"
+```
+
+Then the eval itself is one command:
+
+```yaml
+- name: Evaluate
+  run: rngo eval --scenario ci
+  env:
+    API_BASE_URL: ${{ needs.deploy.outputs.url }}
+    DATABASE_URL: ${{ steps.db.outputs.db_url }}
+```
+
+rngo's live progress display needs a TTY, so a later step queries the log with `sqlite3 -markdown` and writes it to the job summary: inputs per effect, outputs per channel, runs and failures per browser action, the first 50 browser failures with their page and error, and every signal's outcome. The whole `.rngo/evals/` directory is uploaded as an artifact, so the full log of any run can be downloaded and queried.
+
+## The results
+
+From [the run](https://github.com/rngodev/takeoff/actions/runs/47370321262):
+
+- **5,065 inputs** in all: 4,861 database rows (336 takes and 7 pundits among them), 90 API calls and 114 browser actions.
+- **All 16 browser actions ran**, each between 1 and 40 times, and none failed.
+- **40 different take pages** opened, and **all 7 pundit pages**.
+- **Every home page visit listed all 336 takes.**
+- **All 7 signals passed**, and the eval took about 6 minutes against the deployed preview.
+
+| Action                           | Runs | Failed |
+| -------------------------------- | ---- | ------ |
+| `browser.header.logo.click`      | 6    | 0      |
+| `browser.header.menu.click`      | 6    | 0      |
+| `browser.header.nav.click`       | 8    | 0      |
+| `browser.home.pundit-chip.click` | 4    | 0      |
+| `browser.home.pundit-link.click` | 3    | 0      |
+| `browser.home.take-link.click`   | 3    | 0      |
+| `browser.home.visit`             | 9    | 0      |
+| `browser.pundit.back-link.click` | 4    | 0      |
+| `browser.pundit.missing`         | 1    | 0      |
+| `browser.pundit.take-link.click` | 6    | 0      |
+| `browser.pundit.visit`           | 7    | 0      |
+| `browser.take.back-link.click`   | 2    | 0      |
+| `browser.take.missing`           | 3    | 0      |
+| `browser.take.more-takes.click`  | 8    | 0      |
+| `browser.take.pundit-chip.click` | 4    | 0      |
+| `browser.take.visit`             | 40   | 0      |
+
+The audit, as `rngo eval` printed it:
+
+```
+Audit
+api-no-errors: 0 (passed)
+api-pundit-fields-correct: 0 (passed)
+api-take-fields-correct: 0 (passed)
+browser-every-action-ran: 16 (passed)
+browser-home-lists-every-take: 0 (passed)
+browser-no-errors: 0 (passed)
+browser-visited-every-pundit: 0 (passed)
+elapsed-seconds: 365.944
+7 passed
+0 failed
+```
+
+Each action's steps are in the log as its outputs. Here's one mobile menu action, its input and then its outputs:
+
+```json
+{
+  "steps": [
+    { "goto": "/takes/rmsal0u8n0b8-8xq3fkq" },
+    { "see": "h1", "text": "All mobile games are secretly brilliant" },
+    { "click": "header button[aria-label=\"Toggle menu\"]" },
+    { "click": "header > div.border-t a", "text": "Takes" },
+    { "path": "/" },
+    { "see": "h1", "text": "accountability" }
+  ]
+}
+```
+
+```
+goto /takes/rmsal0u8n0b8-8xq3fkq: 200
+saw h1 "All mobile games are secretly brilliant"
+clicked header button[aria-label="Toggle menu"]
+clicked header > div.border-t a "Takes"
+at /
+saw h1 "accountability"
+```
+
+A failed action looks like this (from a local run, before the not-found effects were fixed):
+
+```
+click main a "All takes": not found at http://localhost:5179/takes/missing-2lesct5h
+command exited with exit status: 1
+```
+
+## What it doesn't cover
+
+The eval's coverage list (`.rngo/COVERAGE.md` in Takeoff, also appended to the job summary) names what it can't reach:
+
+- **Signing up, signing in, and anything a signed-in user does.** Takeoff has no sign-up or sign-in UI yet, and no UI that writes data. Sign-up is covered through the API.
+- **Every take page.** A few hundred takes is more than a 3-minute run opens one by one. The unique cursor spreads the visits, and the home page check confirms every take is listed.
+- **Unknown paths.** There's no catch-all route, so they render an empty page with nothing to check.
+- **Layout.** Lightpanda doesn't lay pages out, so the eval checks content and navigation, not what's visible at a given screen size. Clicks go through the DOM rather than mouse coordinates for the same reason.
+
+## Things I hit along the way
+
+- **The not-found pages are dead ends.** The first local run failed `browser.take.missing` and `browser.pundit.missing`: they expected an "All takes" link that the not-found pages don't have. Those effects now leave through the header logo.
+- **Both nav links go to `/`.** "Takes" and "Pundits" point at the home page, since there's no pundits index yet. The effects assert that, so adding the page means updating them.
+- **Cancelled requests.** Lightpanda reported requests cut off by a closing page as failed with `Shutdown`, sometimes to the next action's connection. The script ignores cancellations; real failures still show up as error statuses or failed steps.
+- **DNS for a new preview.** The first run on the PR failed before the eval: the preview's new hostname didn't resolve within the deploy job's two-minute smoke test. A re-run passed. That's the preview setup, not the eval, but a longer retry window would avoid it.
+- **No shell quoting helper.** The `template` format has a `json` helper but nothing to quote for a shell, hence the heredoc.

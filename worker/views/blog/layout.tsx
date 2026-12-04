@@ -13,10 +13,12 @@ export function formatDate(iso: string) {
 
 const postTypeLabels: Record<PostType, string> = {
   "release-notes": "Release Notes",
+  guides: "Guides",
 };
 
 const postTypeStyles: Record<PostType, string> = {
   "release-notes": "bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400",
+  guides: "bg-sky-100 text-sky-700 dark:bg-sky-900/30 dark:text-sky-400",
 };
 
 export function PostTypeBadge({ type }: { type: PostType }) {
