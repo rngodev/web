@@ -1,6 +1,6 @@
 [Takeoff](https://github.com/rngodev/takeoff) is a small app I use to show how I evaluate code with rngo instead of reading it. Every pull request gets its own preview, and on every push, `rngo eval` seeds that preview's database, calls its API, and now drives its UI in a headless browser: every page and every link. If anything breaks, the PR's check fails and says where.
 
-This is how it's set up. The run it describes is [this one](https://github.com/rngodev/takeoff/actions/runs/47370321262), on [takeoff#12](https://github.com/rngodev/takeoff/pull/12), the PR that added the browser effects.
+This is how it's set up. The run it describes is [this one](https://github.com/rngodev/takeoff/actions/runs/47421159372), on [takeoff#12](https://github.com/rngodev/takeoff/pull/12), the PR that added the browser effects.
 
 ## The app
 
@@ -44,8 +44,20 @@ prototypes:
     channel: api
 ```
 
-- `backfill` effects (`users.create`, `pundits.create`, `takes.create`, `positions.create`, `resolutions.create` and the rest) write rows through the `db` channel, which pipes SQL into `psql`. The `ci` scenario cuts the backfill from 31 days to 5, which is a few hundred takes and a handful of pundits.
+- `backfill` effects (`users.create`, `pundits.create`, `takes.create`, `positions.create`, `resolutions.create` and the rest) write rows through the `db` channel. The `ci` scenario cuts the backfill from 31 days to 5, which is still over 52,000 rows: about 3,500 takes and 50 pundits among them.
 - `realtime` effects hit the app once the data is in. Before this change, that meant the API only: the `api` channel renders each input as a `curl` command.
+
+The `db` channel is a [`batch`](/docs/spec/channel/batch) channel. It writes each table's rows to a CSV file and loads it with `\copy`, which is what makes that many rows quick enough for CI:
+
+```yaml
+type: batch
+split: effect
+command: psql -X -q -v ON_ERROR_STOP=1 "$DATABASE_URL" -c "\copy $RNGO_BATCH_TABLE ($RNGO_BATCH_COLUMNS) FROM '$RNGO_BATCH_FILE' WITH (FORMAT csv)"
+format:
+  type: csv
+```
+
+A partial batch is flushed before an input goes to another channel, so every row is loaded before the first API call or browser action.
 
 ## The browser channel
 
@@ -96,7 +108,8 @@ They use the seeded data instead of hardcoded slugs. A `reference` generator pic
 
 ```yaml
 # Each visit takes a take that hasn't been visited yet (cursor: unique), so a
-# run opens as many distinct take pages as its rate allows.
+# run opens a sample of distinct take pages. The browser-sampled-takes signal
+# checks the sample is big enough.
 prototype: realtime
 channel: browser
 trigger: hz(12, minute)
@@ -114,7 +127,7 @@ generator:
       cursor: unique
 ```
 
-`cursor: unique` hands out each take once, so the visits spread across the data instead of landing on the same few pages. `browser.pundit.visit` does the same for pundits, at a rate that reaches all of them.
+`cursor: unique` hands out each take once, so the visits are a sample of distinct pages instead of the same few pages over and over. `browser.pundit.visit` does the same for pundits. Opening all 3,500 takes isn't the point: a sample of a few dozen exercises the page with varied data (long and short headlines, takes with and without sources, pundits with and without descriptions), and the home page check below covers the rest.
 
 Clicks work the same way. The mobile menu effect opens a take, opens the menu, and follows one of its links:
 
@@ -147,7 +160,7 @@ generator:
 
 ## Signals: what fails the check
 
-Signals are SQL queries over the run's log, checked once the simulation ends. `rngo eval` exits non-zero if any fails, which fails the job. There are four for the browser.
+Signals are SQL queries over the run's log, checked once the simulation ends. `rngo eval` exits non-zero if any fails, which fails the job. There are five for the browser.
 
 No action failed:
 
@@ -192,7 +205,21 @@ query: >
 expect: result == 0
 ```
 
-And every pundit page was opened (`browser-visited-every-pundit`). These sit next to the API signals that were already there, which check that the API's responses match the seeded rows field by field.
+And the samples are big enough. `browser-sampled-takes` counts the distinct take pages that opened without an error, and `browser-sampled-pundits` does the same for pundits with a lower bar:
+
+```yaml
+type: sql
+query: >
+  select count(distinct i.data ->> '$.steps[0].goto') from inputs i
+  where i.effect = 'browser.take.visit'
+  and not exists (
+    select 1 from outputs o
+    where o.input_id = i.id and o.channel = 'browser' and o.level = 'error'
+  );
+expect: result >= 25
+```
+
+These sit next to the API signals that were already there, which check that the API's responses match the seeded rows field by field.
 
 ## Running it in CI
 
@@ -228,13 +255,13 @@ rngo's live progress display needs a TTY, so a later step queries the log with `
 
 ## The results
 
-From [the run](https://github.com/rngodev/takeoff/actions/runs/47370321262):
+From [the run](https://github.com/rngodev/takeoff/actions/runs/47421159372):
 
-- **5,065 inputs** in all: 4,861 database rows (336 takes and 7 pundits among them), 90 API calls and 114 browser actions.
+- **52,557 inputs** in all: 52,334 database rows (3,530 takes and 49 pundits among them) loaded in 48 batches, 90 API calls and 133 browser actions.
 - **All 16 browser actions ran**, each between 1 and 40 times, and none failed.
-- **40 different take pages** opened, and **all 7 pundit pages**.
-- **Every home page visit listed all 336 takes.**
-- **All 7 signals passed**, and the eval took about 6 minutes against the deployed preview.
+- **40 different take pages** and **26 different pundit pages** opened.
+- **Every home page visit listed all 3,530 takes.**
+- **All 8 signals passed**, and the eval took under 3 minutes against the deployed preview.
 
 | Action                           | Runs | Failed |
 | -------------------------------- | ---- | ------ |
@@ -248,7 +275,7 @@ From [the run](https://github.com/rngodev/takeoff/actions/runs/47370321262):
 | `browser.pundit.back-link.click` | 4    | 0      |
 | `browser.pundit.missing`         | 1    | 0      |
 | `browser.pundit.take-link.click` | 6    | 0      |
-| `browser.pundit.visit`           | 7    | 0      |
+| `browser.pundit.visit`           | 26   | 0      |
 | `browser.take.back-link.click`   | 2    | 0      |
 | `browser.take.missing`           | 3    | 0      |
 | `browser.take.more-takes.click`  | 8    | 0      |
@@ -265,9 +292,10 @@ api-take-fields-correct: 0 (passed)
 browser-every-action-ran: 16 (passed)
 browser-home-lists-every-take: 0 (passed)
 browser-no-errors: 0 (passed)
-browser-visited-every-pundit: 0 (passed)
-elapsed-seconds: 365.944
-7 passed
+browser-sampled-pundits: 26 (passed)
+browser-sampled-takes: 40 (passed)
+elapsed-seconds: 166.245
+8 passed
 0 failed
 ```
 
@@ -276,8 +304,11 @@ Each action's steps are in the log as its outputs. Here's one mobile menu action
 ```json
 {
   "steps": [
-    { "goto": "/takes/rmsal0u8n0b8-8xq3fkq" },
-    { "see": "h1", "text": "All mobile games are secretly brilliant" },
+    { "goto": "/takes/zwfpffxhiehhsn6-l5o5lmtj" },
+    {
+      "see": "h1",
+      "text": "All stock market forecasters are a lock for the hall of fame"
+    },
     { "click": "header button[aria-label=\"Toggle menu\"]" },
     { "click": "header > div.border-t a", "text": "Takes" },
     { "path": "/" },
@@ -287,8 +318,8 @@ Each action's steps are in the log as its outputs. Here's one mobile menu action
 ```
 
 ```
-goto /takes/rmsal0u8n0b8-8xq3fkq: 200
-saw h1 "All mobile games are secretly brilliant"
+goto /takes/zwfpffxhiehhsn6-l5o5lmtj: 200
+saw h1 "All stock market forecasters are a lock for the hall of fame"
 clicked header button[aria-label="Toggle menu"]
 clicked header > div.border-t a "Takes"
 at /
@@ -307,7 +338,7 @@ command exited with exit status: 1
 The eval's coverage list (`.rngo/COVERAGE.md` in Takeoff, also appended to the job summary) names what it can't reach:
 
 - **Signing up, signing in, and anything a signed-in user does.** Takeoff has no sign-up or sign-in UI yet, and no UI that writes data. Sign-up is covered through the API.
-- **Every take page.** A few hundred takes is more than a 3-minute run opens one by one. The unique cursor spreads the visits, and the home page check confirms every take is listed.
+- **Every take and pundit page.** About 3,500 takes and 50 pundits is more than a 3-minute run should open one by one. The unique cursor makes the visits a sample of distinct pages, the sample signals make sure it's big enough, and the home page check confirms every take is listed.
 - **Unknown paths.** There's no catch-all route, so they render an empty page with nothing to check.
 - **Layout.** Lightpanda doesn't lay pages out, so the eval checks content and navigation, not what's visible at a given screen size. Clicks go through the DOM rather than mouse coordinates for the same reason.
 
