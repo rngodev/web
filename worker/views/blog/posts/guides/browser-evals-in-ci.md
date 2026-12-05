@@ -1,6 +1,6 @@
 [Takeoff](https://github.com/rngodev/takeoff) is a small app I use to show how I evaluate code with rngo instead of reading it. Every pull request gets its own preview, and on every push, `rngo eval` seeds that preview's database and drives its UI in a headless browser: every page and every link. If anything breaks, the PR's check fails and says where.
 
-This is how it's set up. The run it describes is [this one](https://github.com/rngodev/takeoff/actions/runs/47472834868), on [takeoff#12](https://github.com/rngodev/takeoff/pull/12), the PR that added the browser effects.
+This is how it's set up. The run it describes is [this one](https://github.com/rngodev/takeoff/actions/runs/47474017112), on [takeoff#12](https://github.com/rngodev/takeoff/pull/12), the PR that added the browser effects.
 
 ## The app
 
@@ -10,7 +10,7 @@ Takeoff is a React SPA with a Hono API, served by one Cloudflare Worker, with da
 - `/takes/:slug`: one take, a back link and a chip for its pundit, and the pundit's other takes.
 - `/pundits/:slug`: one pundit and their takes.
 
-Plus a header on every page with a logo, two nav links and a mobile menu.
+Plus a header on every page with a logo that links home.
 
 ## The preview
 
@@ -83,7 +83,7 @@ The heredoc matters: take headlines and pundit names are generated text, and pas
 ```js
 //   { "goto": "/takes/abc" }                    open a path
 //   { "see": "h1", "text": "All rookies ..." }  wait for an element (containing text)
-//   { "click": "header nav a", "text": "Takes" } click an element (containing text)
+//   { "click": "tbody a", "text": "Josh" }      click an element (containing text)
 //   { "path": "/" }                             wait for the URL path
 //   { "pathStartsWith": "/takes/" }             wait for a URL path with this prefix
 //   { "count": "tbody tr" }                     print how many elements match
@@ -95,14 +95,14 @@ That's all rngo needs. The `exec` channel records stdout lines as `info` outputs
 
 ## One effect per action
 
-There are 16 `browser.*` effects, one for each thing a user can do:
+There are 14 `browser.*` effects, one for each thing a user can do:
 
 | Page   | Effects                                                                                         |
 | ------ | ----------------------------------------------------------------------------------------------- |
 | Home   | `browser.home.visit`, `.pundit-chip.click`, `.take-link.click`, `.pundit-link.click`            |
 | Take   | `browser.take.visit`, `.back-link.click`, `.pundit-chip.click`, `.more-takes.click`, `.missing` |
 | Pundit | `browser.pundit.visit`, `.back-link.click`, `.take-link.click`, `.missing`                      |
-| Header | `browser.header.logo.click`, `.nav.click`, `.menu.click`                                        |
+| Header | `browser.header.logo.click`                                                                     |
 
 They use the seeded data instead of hardcoded slugs. A `reference` generator picks a row that a `backfill` effect wrote, so the browser opens pages that exist in this preview's database and checks for the text that was seeded:
 
@@ -129,10 +129,9 @@ generator:
 
 `cursor: unique` hands out each take once, so the visits are a sample of distinct pages instead of the same few pages over and over. `browser.pundit.visit` does the same for pundits. Opening all 3,500 takes isn't the point: a sample of a few dozen exercises the page with varied data (long and short headlines, takes with and without sources, pundits with and without descriptions), and the home page check below covers the rest.
 
-Clicks work the same way. The mobile menu effect opens a take, opens the menu, and follows one of its links:
+Clicks work the same way. The take page's pundit chip effect opens a take, clicks the chip for its pundit, and checks it landed on a pundit page:
 
 ```yaml
-# The mobile menu: open it, then follow one of its links.
 prototype: realtime
 channel: browser
 trigger: hz(2, minute)
@@ -142,20 +141,14 @@ generator:
     {'steps': [
       {'goto': '/takes/' + take.slug},
       {'see': 'h1', 'text': take.headline},
-      {'click': 'header button[aria-label="Toggle menu"]'},
-      {'click': 'header > div.border-t a', 'text': link},
-      {'path': '/'},
-      {'see': 'h1', 'text': 'accountability'}
+      {'click': 'h1 ~ div a[href^="/pundits/"]'},
+      {'pathStartsWith': '/pundits/'},
+      {'see': 'h1'}
     ]}
   variables:
     take:
       type: reference
       effect: takes.create
-    link:
-      type: select
-      options:
-        - generator: { type: constant, value: Takes }
-        - generator: { type: constant, value: Pundits }
 ```
 
 ## Signals: what fails the check
@@ -186,7 +179,7 @@ query: >
     select 1 from outputs o
     where o.input_id = i.id and o.channel = 'browser' and o.level = 'error'
   );
-expect: result == 16
+expect: result == 14
 ```
 
 The home page lists every seeded take. `browser.home.visit` ends with a `count: tbody tr` step, and the signal compares the count it printed with the number of `takes.create` inputs:
@@ -264,19 +257,17 @@ The first two times I ran it by hand, I got the setup wrong: the app pointed at 
 
 ## The results
 
-From [the run](https://github.com/rngodev/takeoff/actions/runs/47472834868):
+From [the run](https://github.com/rngodev/takeoff/actions/runs/47474017112):
 
-- **52,467 inputs** in all: 52,334 database rows (3,530 takes and 49 pundits among them) loaded in 48 batches, and 133 browser actions.
-- **All 16 browser actions ran**, each between 1 and 40 times, and none failed.
+- **52,453 inputs** in all: 52,334 database rows (3,530 takes and 49 pundits among them) loaded in 48 batches, and 119 browser actions.
+- **All 14 browser actions ran**, each between 1 and 40 times, and none failed.
 - **40 different take pages** and **26 different pundit pages** opened.
 - **Every home page visit listed all 3,530 takes.**
-- **All 5 signals passed**, and the eval took about 2 minutes against the deployed preview.
+- **All 5 signals passed**, and the eval took under 3 minutes against the deployed preview.
 
 | Action                           | Runs | Failed |
 | -------------------------------- | ---- | ------ |
 | `browser.header.logo.click`      | 6    | 0      |
-| `browser.header.menu.click`      | 6    | 0      |
-| `browser.header.nav.click`       | 8    | 0      |
 | `browser.home.pundit-chip.click` | 4    | 0      |
 | `browser.home.pundit-link.click` | 3    | 0      |
 | `browser.home.take-link.click`   | 3    | 0      |
@@ -295,41 +286,36 @@ The audit, as `rngo eval` printed it:
 
 ```
 Audit
-browser-every-action-ran: 16 (passed)
+browser-every-action-ran: 14 (passed)
 browser-home-lists-every-take: 0 (passed)
 browser-no-errors: 0 (passed)
 browser-sampled-pundits: 26 (passed)
 browser-sampled-takes: 40 (passed)
-elapsed-seconds: 121.241
+elapsed-seconds: 154.179
 5 passed
 0 failed
 ```
 
-Each action's steps are in the log as its outputs. Here's one mobile menu action, its input and then its outputs:
+Each action's steps are in the log as its outputs. Here's one pundit chip action, its input and then its outputs:
 
 ```json
 {
   "steps": [
-    { "goto": "/takes/zwfpffxhiehhsn6-l5o5lmtj" },
-    {
-      "see": "h1",
-      "text": "All stock market forecasters are a lock for the hall of fame"
-    },
-    { "click": "header button[aria-label=\"Toggle menu\"]" },
-    { "click": "header > div.border-t a", "text": "Takes" },
-    { "path": "/" },
-    { "see": "h1", "text": "accountability" }
+    { "goto": "/takes/74od96w0qqt-10w51gte" },
+    { "see": "h1", "text": "All remote workers are completely interchangeable" },
+    { "click": "h1 ~ div a[href^=\"/pundits/\"]" },
+    { "pathStartsWith": "/pundits/" },
+    { "see": "h1" }
   ]
 }
 ```
 
 ```
-goto /takes/zwfpffxhiehhsn6-l5o5lmtj: 200
-saw h1 "All stock market forecasters are a lock for the hall of fame"
-clicked header button[aria-label="Toggle menu"]
-clicked header > div.border-t a "Takes"
-at /
-saw h1 "accountability"
+goto /takes/74od96w0qqt-10w51gte: 200
+saw h1 "All remote workers are completely interchangeable"
+clicked h1 ~ div a[href^="/pundits/"]
+at /pundits/nho6i1k5l9iux4867t-3jxjj06
+saw h1
 ```
 
 A failed action looks like this (from a local run, before the not-found effects were fixed):
@@ -351,7 +337,7 @@ The eval's coverage list (`.rngo/COVERAGE.md` in Takeoff, also appended to the j
 ## Things I hit along the way
 
 - **The not-found pages are dead ends.** The first local run failed `browser.take.missing` and `browser.pundit.missing`: they expected an "All takes" link that the not-found pages don't have. Those effects now leave through the header logo.
-- **Both nav links go to `/`.** "Takes" and "Pundits" point at the home page, since there's no pundits index yet. The effects assert that, so adding the page means updating them.
+- **Both nav links went to `/`.** "Takes" and "Pundits" in the header pointed at the home page, since there were no pages for them. The first version of the eval asserted that, which kept a broken link passing. I removed the links and the mobile menu instead; adding the pages and links back is on the list.
 - **Cancelled requests.** Lightpanda reported requests cut off by a closing page as failed with `Shutdown`, sometimes to the next action's connection. The script ignores cancellations; real failures still show up as error statuses or failed steps.
 - **DNS for a new preview.** The first run on the PR failed before the eval: the preview's new hostname didn't resolve within the deploy job's two-minute smoke test. A re-run passed. That's the preview setup, not the eval, but a longer retry window would avoid it.
 - **No shell quoting helper.** The `template` format has a `json` helper but nothing to quote for a shell, hence the heredoc.
