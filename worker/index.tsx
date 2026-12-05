@@ -24,7 +24,7 @@ import invariantsPost from "./views/blog/posts/release-notes/invariants.md?raw";
 import goodbyeSystemsHelloChannelsPost from "./views/blog/posts/release-notes/goodbye-systems-hello-channels.md?raw";
 import rngoSkill from "./views/blog/posts/release-notes/rngo-skill.md?raw";
 import aBetterRunLog from "./views/blog/posts/release-notes/a-better-run-log.md?raw";
-import browserEvalsInCiPost from "./views/blog/posts/guides/browser-evals-in-ci.md?raw";
+import browserEvalsInCiPost from "./views/blog/posts/takeoff/browser-evals-in-ci.md?raw";
 
 import platformOverview from "./views/docs/platform/overview.md?raw";
 import format from "./views/docs/spec/format.md?raw";

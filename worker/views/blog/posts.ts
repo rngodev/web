@@ -1,4 +1,4 @@
-export type PostType = "release-notes" | "guides";
+export type PostType = "release-notes" | "takeoff";
 
 export interface Release {
   repo: "rngo" | "agent";
@@ -20,8 +20,8 @@ export const posts: PostMeta[] = [
     title: "Every Page, Every Push",
     excerpt: "Evaluating every page and link of a PR preview in a headless browser, in GitHub CI.",
     date: "2026-12-04",
-    type: "guides",
-    releases: [{ repo: "rngo", version: "0.42.0" }],
+    type: "takeoff",
+    releases: [],
   },
   {
     slug: "batch-channel",
