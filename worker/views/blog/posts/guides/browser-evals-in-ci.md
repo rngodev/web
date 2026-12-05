@@ -1,6 +1,6 @@
-[Takeoff](https://github.com/rngodev/takeoff) is a small app I use to show how I evaluate code with rngo instead of reading it. Every pull request gets its own preview, and on every push, `rngo eval` seeds that preview's database, calls its API, and now drives its UI in a headless browser: every page and every link. If anything breaks, the PR's check fails and says where.
+[Takeoff](https://github.com/rngodev/takeoff) is a small app I use to show how I evaluate code with rngo instead of reading it. Every pull request gets its own preview, and on every push, `rngo eval` seeds that preview's database and drives its UI in a headless browser: every page and every link. If anything breaks, the PR's check fails and says where.
 
-This is how it's set up. The run it describes is [this one](https://github.com/rngodev/takeoff/actions/runs/47421159372), on [takeoff#12](https://github.com/rngodev/takeoff/pull/12), the PR that added the browser effects.
+This is how it's set up. The run it describes is [this one](https://github.com/rngodev/takeoff/actions/runs/47472834868), on [takeoff#12](https://github.com/rngodev/takeoff/pull/12), the PR that added the browser effects.
 
 ## The app
 
@@ -41,11 +41,11 @@ prototypes:
   realtime:
     start: now
     end: now + minutes(3)
-    channel: api
+    channel: browser
 ```
 
 - `backfill` effects (`users.create`, `pundits.create`, `takes.create`, `positions.create`, `resolutions.create` and the rest) write rows through the `db` channel. The `ci` scenario cuts the backfill from 31 days to 5, which is still over 52,000 rows: about 3,500 takes and 50 pundits among them.
-- `realtime` effects hit the app once the data is in. Before this change, that meant the API only: the `api` channel renders each input as a `curl` command.
+- `realtime` effects hit the app once the data is in, through the `browser` channel. Before this change, they called the API with `curl` through an `api` channel. Every page loads its data through that same API, so once the browser effects were in, the API effects went.
 
 The `db` channel is a [`batch`](/docs/spec/channel/batch) channel. It writes each table's rows to a CSV file and loads it with `\copy`, which is what makes that many rows quick enough for CI:
 
@@ -57,7 +57,7 @@ format:
   type: csv
 ```
 
-A partial batch is flushed before an input goes to another channel, so every row is loaded before the first API call or browser action.
+A partial batch is flushed before an input goes to another channel, so every row is loaded before the first browser action.
 
 ## The browser channel
 
@@ -160,7 +160,7 @@ generator:
 
 ## Signals: what fails the check
 
-Signals are SQL queries over the run's log, checked once the simulation ends. `rngo eval` exits non-zero if any fails, which fails the job. There are five for the browser.
+Signals are SQL queries over the run's log, checked once the simulation ends. `rngo eval` exits non-zero if any fails, which fails the job. There are five, all for the browser.
 
 No action failed:
 
@@ -219,8 +219,6 @@ query: >
 expect: result >= 25
 ```
 
-These sit next to the API signals that were already there, which check that the API's responses match the seeded rows field by field.
-
 ## Running it in CI
 
 The `simulate` job installs rngo from its GitHub release, installs the app's dev dependencies (for `puppeteer-core`), and starts Lightpanda:
@@ -251,17 +249,28 @@ Then the eval itself is one command:
     DATABASE_URL: ${{ steps.db.outputs.db_url }}
 ```
 
-rngo's live progress display needs a TTY, so a later step queries the log with `sqlite3 -markdown` and writes it to the job summary: inputs per effect, outputs per channel, runs and failures per browser action, the first 50 browser failures with their page and error, and every signal's outcome. The whole `.rngo/evals/` directory is uploaded as an artifact, so the full log of any run can be downloaded and queried.
+rngo's live progress display needs a TTY, so a later step queries the log with `sqlite3 -markdown` and writes it to the job summary: inputs per effect, outputs per channel, runs and failures per browser action, the first 50 browser failures with their page and error, and every signal's outcome. The whole `.rngo/evals/` directory is uploaded as an artifact, so the full log of any run can be downloaded and queried. The summary queries live in `scripts/eval-summary.sql`, which the local run uses too.
+
+## Running it locally
+
+The same eval runs locally with `pnpm eval`, a script that stands in for the preview. It:
+
+1. Starts a fresh Postgres in Docker, kept in memory, so every run starts from an empty database. The spec uses a fixed seed, so a second run against the same database would collide with the first one's rows.
+2. Migrates it, builds the app, and serves the production build against it on a free port.
+3. Starts Lightpanda on another free port.
+4. Runs `rngo eval --scenario ci` with `DATABASE_URL`, `API_BASE_URL` and `CDP_URL` set, prints the same summary as CI, and stops everything on exit.
+
+The first two times I ran it by hand, I got the setup wrong: the app pointed at a different database than the one rngo seeded, so every page loaded and then waited 15 seconds for data that never came; then I forgot `API_BASE_URL`, so every action failed to connect. The script sets all of it, and a run takes under a minute.
 
 ## The results
 
-From [the run](https://github.com/rngodev/takeoff/actions/runs/47421159372):
+From [the run](https://github.com/rngodev/takeoff/actions/runs/47472834868):
 
-- **52,557 inputs** in all: 52,334 database rows (3,530 takes and 49 pundits among them) loaded in 48 batches, 90 API calls and 133 browser actions.
+- **52,467 inputs** in all: 52,334 database rows (3,530 takes and 49 pundits among them) loaded in 48 batches, and 133 browser actions.
 - **All 16 browser actions ran**, each between 1 and 40 times, and none failed.
 - **40 different take pages** and **26 different pundit pages** opened.
 - **Every home page visit listed all 3,530 takes.**
-- **All 8 signals passed**, and the eval took under 3 minutes against the deployed preview.
+- **All 5 signals passed**, and the eval took about 2 minutes against the deployed preview.
 
 | Action                           | Runs | Failed |
 | -------------------------------- | ---- | ------ |
@@ -286,16 +295,13 @@ The audit, as `rngo eval` printed it:
 
 ```
 Audit
-api-no-errors: 0 (passed)
-api-pundit-fields-correct: 0 (passed)
-api-take-fields-correct: 0 (passed)
 browser-every-action-ran: 16 (passed)
 browser-home-lists-every-take: 0 (passed)
 browser-no-errors: 0 (passed)
 browser-sampled-pundits: 26 (passed)
 browser-sampled-takes: 40 (passed)
-elapsed-seconds: 166.245
-8 passed
+elapsed-seconds: 121.241
+5 passed
 0 failed
 ```
 
@@ -337,7 +343,7 @@ command exited with exit status: 1
 
 The eval's coverage list (`.rngo/COVERAGE.md` in Takeoff, also appended to the job summary) names what it can't reach:
 
-- **Signing up, signing in, and anything a signed-in user does.** Takeoff has no sign-up or sign-in UI yet, and no UI that writes data. Sign-up is covered through the API.
+- **Signing up, signing in, and anything a signed-in user does.** Takeoff has no sign-up or sign-in UI yet, and no UI that writes data. With the API effects gone, sign-up isn't exercised at all.
 - **Every take and pundit page.** About 3,500 takes and 50 pundits is more than a 3-minute run should open one by one. The unique cursor makes the visits a sample of distinct pages, the sample signals make sure it's big enough, and the home page check confirms every take is listed.
 - **Unknown paths.** There's no catch-all route, so they render an empty page with nothing to check.
 - **Layout.** Lightpanda doesn't lay pages out, so the eval checks content and navigation, not what's visible at a given screen size. Clicks go through the DOM rather than mouse coordinates for the same reason.
