@@ -24,6 +24,7 @@ import invariantsPost from "./views/blog/posts/release-notes/invariants.md?raw";
 import goodbyeSystemsHelloChannelsPost from "./views/blog/posts/release-notes/goodbye-systems-hello-channels.md?raw";
 import rngoSkill from "./views/blog/posts/release-notes/rngo-skill.md?raw";
 import aBetterRunLog from "./views/blog/posts/release-notes/a-better-run-log.md?raw";
+import threeTwoOneTakeoffPost from "./views/blog/posts/takeoff/3-2-1-takeoff.md?raw";
 
 import platformOverview from "./views/docs/platform/overview.md?raw";
 import format from "./views/docs/spec/format.md?raw";
@@ -140,6 +141,7 @@ app.get("/blog", (c) =>
 // Registers both the rendered HTML route and its raw-markdown ({path}.md) counterpart,
 // so adding a new blog post only means adding one entry here and to posts.ts.
 const blogMarkdown: Record<string, string> = {
+  "3-2-1-takeoff": threeTwoOneTakeoffPost,
   "batch-channel": batchChannelPost,
   stabilizing: stabilizingPost,
   "prototypes-and-scenarios": prototypesAndScenariosPost,

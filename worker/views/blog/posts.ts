@@ -1,4 +1,4 @@
-export type PostType = "release-notes";
+export type PostType = "release-notes" | "takeoff";
 
 export interface Release {
   repo: "rngo" | "agent";
@@ -15,6 +15,15 @@ export interface PostMeta {
 }
 
 export const posts: PostMeta[] = [
+  {
+    slug: "3-2-1-takeoff",
+    title: "3,2,1 Takeoff",
+    excerpt:
+      "Introducing Takeoff, an app about sports takes thats really about the best way to use rngo.",
+    date: "2026-12-08",
+    type: "takeoff",
+    releases: [],
+  },
   {
     slug: "batch-channel",
     title: "Batch Channel",
