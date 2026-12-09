@@ -1,6 +1,6 @@
-The goal for rngo is to be the fastest way to understand what your code actually does, because that's how you can ensure quality without sacrificing development velocity.
+The goal for rngo is to be the fastest way to learn what your code actually does, because that's how you can ensure quality without sacrificing development velocity.
 
-To show how it works, I started building an app called [Takeoff](https://github.com/rngodev/takeoff), whose code I will never read. The only tools I will use to ensure quality are [Cloudflare preview workers](https://developers.cloudflare.com/workers/previews/), feature flags and of course rngo.
+To show how it works, I started building this app called [Takeoff](https://github.com/rngodev/takeoff), whose code I will never read. The only tools I will use to ensure quality are [Cloudflare preview workers](https://developers.cloudflare.com/workers/previews/), [Lightpanda](https://lightpanda.io), feature flags and of course rngo.
 
 This is the first post in a series that will document the development of Takeoff, which will serve as the best example of how to use rngo. So let's get into what I've done so far.
 
@@ -9,7 +9,7 @@ This is the first post in a series that will document the development of Takeoff
 I consume a lot of sports media and thought it would be fun to track all the takes of my favorite podcasters, writers and talking heads. So that's the idea behind Takeoff - I'm calling it "the home of competitive punditry". As far as resources goes, it has:
 
 1. **pundits** - famous media people who talk about sports
-2. **takes** - a prediction or point-of-view of a pundit on particular topic
+2. **takes** - a prediction or point-of-view of a pundit on a particular topic
 3. **position** - whether a user agrees or disagrees with a take
 4. **resoultion** - whether a take ended up being true or false
 
@@ -21,7 +21,7 @@ From a technical standpoint, Takeoff is just a React SPA with a Hono API, served
 
 ## The Spec
 
-Of course Takeoff has rngo spec at `.rngo/spec.yml`. It has two [prototypes](/docs/spec/prototype):
+Of course Takeoff has a rngo spec at [`.rngo/spec.yml`](https://github.com/rngodev/takeoff/blob/main/.rngo/spec.yml). It has two [prototypes](/docs/spec/prototype):
 
 ```yaml
 key: takeoff
@@ -46,7 +46,7 @@ prototypes:
 
 ## Channels
 
-The `db` channel is a [`batch` channel](/docs/spec/channel/batch), which means we buffer inputs before uploading to Neon to efficiently load larger backfills.
+The `db` channel is a [`batch` channel](/docs/spec/channel/batch), which means we buffer before uploading to Neon to efficiently load the large number of inputs these effects generate.
 
 ```yaml
 type: batch
@@ -68,7 +68,7 @@ format:
 type: exec
 ```
 
-Obviously `scripts/browse.mjs` is doing most of the work here. It connects to [Lightpanda](https://github.com/lightpanda-io/browser) with `puppeteer-core`, and runs the steps:
+Obviously [`scripts/browse.mjs`](https://github.com/rngodev/takeoff/blob/main/scripts/browse.mjs) is doing most of the work here. It connects to Lightpanda and runs the generated steps, e.g.:
 
 ```js
 //   { "goto": "/takes/abc" }                    open a path
@@ -83,7 +83,7 @@ The script prints each step taken to stdout and any failures or error logs to st
 
 ## Effects
 
-There's an `backfill` effect for each table in the databse. Here's the `positions.create` effect:
+There's a `backfill` [effect](/docs/spec/effect) for each table in the databse. Here's the [`positions.create`](https://github.com/rngodev/takeoff/blob/main/.rngo/effects/positions.create.yml) effect:
 
 ```yaml
 prototype: backfill
@@ -125,7 +125,7 @@ generator:
       value: null
 ```
 
-And there's a `realtime` effect for pretty much anything a user can do in the browser - I told Claude to be exhaustive. For example, here's `browser.take.pundit-chip.click`:
+And there's a `realtime` effect for pretty much anything a user can do in the browser. I told Claude to be exhaustive, but `backfill` produces a lot of takes so we ended up sampling. For example, here's [`browser.take.pundit-chip.click`](https://github.com/rngodev/takeoff/blob/main/.rngo/effects/browser.take.pundit-chip.click.yml):
 
 ```yaml
 prototype: realtime
@@ -147,7 +147,7 @@ generator:
       effect: takes.create
 ```
 
-You can see how it constructs steps that will ultimately be sent to Lightpanda. It's also worth noting that it [references](/docs/spec/generator/reference) takes that were created during backfill.
+You can see how it constructs steps that will be sent along to Lightpanda. It's also worth noting that it [references](/docs/spec/generator/reference) takes that were created during backfill.
 
 ## Signals
 
@@ -165,37 +165,41 @@ It also defines an expectation on the query results which will fail `rngo eval` 
 
 ## `eval` in CI
 
-I run `rngo eval` in Github Actions on every PR push, so I need to bring up a running instance of the app for every PR. To do so the `PR preview` GHA workflow does the following:
+I run `rngo eval` in Github Actions on every PR push, so I need to bring up a running instance of the app for every PR. To do so the `deploy` job in the [`preview` Github Actions workflow](https://github.com/rngodev/takeoff/blob/main/.github/workflows/preview.yml) does the following:
 
 1. Create a Neon branch of the PR at `preview/pr-<number>` when opened, or reset the DB to the parent on subsequent commits.
 2. Run DB migrations
 3. Build the app and deploy a Worker to `pr-<number>-preview.takeoff.social`
 
-Once the app is available, the `simulate` job does the following installs and runs Lightpanda and then
+Once the app is available, the `eval` job does the following:
 
 2. Install Lightpanda and run `lightpanda serve`
 3. Install `rngo` and runs `rngo eval --scenario ci`
-4. Outputs a summary to the job output
-5. Upoloads `.rngo/evals/` directory is uploaded as an artifact
+4. Outputs an eval summary to the job output
+5. Uploads `.rngo/evals/` directory is uploaded as an artifact
 
-Of course, if `rngo eval` fails, the job fails. If there is a failure, I can check the summary written to the job output, the log or the app itself, which stays up until the PR is merged or closed.
+Of course, if `rngo eval` fails, the job fails. If that happens, I can check the eval summary in the job output, the log artifact or the app itself, which stays up until the PR is merged or closed.
 
 ## `eval` Locally
 
-You can run the eval locally using the `pnpm eval` script. It will:
+You can also run `rngo eval` locally, but its easiest to use `pnpm eval` wrapper script right now. It will:
 
-1. Start a fresh, in-memory Postgres in Docker
-2. Migrates the DB, builds the app, and serves the production build against it on a free port
+1. Start a fresh, in-memory Postgres in Docker and migrates it
+2. Builds the app and serves it
 3. Runs `lightpanda serve`
 4. Runs `rngo eval --scenario ci` with `DATABASE_URL`, `API_BASE_URL` and `CDP_URL` set
 5. Outputs a summary and tears everything down
 
-## The results
+## Results
 
-Here are some stats from [one of the CI runs](https://github.com/rngodev/takeoff/actions/runs/47474017112):
+It's still very early days for rngo - I'd describe it as an interesting combination of a database seed and a smoke test. The primitives are quite low-level which means that it needs a lot of supporting scripts.
+
+That being said, with the help of the [rngo skill](https://github.com/rngodev/agent), Claude was able to bootstrap a pretty useful setup. Here are some stats from [one of the CI runs](https://github.com/rngodev/takeoff/actions/runs/47474017112):
 
 - **52,453 inputs** in all: 52,334 database rows loaded in 48 batches, and 119 browser actions
 - **All 14 browser actions ran**, each between 1 and 40 times, and none failed
 - **40 different take pages** and **26 different pundit pages** opened
-- **Every home page visit listed all 3,530 takes.** Uh, so I need to paginate
+- **Every home page visit listed all 3,530 takes.** So I guess I need to paginate
 - **All 5 signals passed**, and the eval took under 3 minutes against the deployed preview
+
+But for rngo to be a tool that drives human understanding of and confidence in the code, we'll need higher-level concepts, better reporting and larger scale. Look out for that in the near future.

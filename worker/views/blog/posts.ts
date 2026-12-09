@@ -16,10 +16,11 @@ export interface PostMeta {
 
 export const posts: PostMeta[] = [
   {
-    slug: "introducing-takeoff",
-    title: "Introducing Takeoff",
-    excerpt: "An experiment in ",
-    date: "2026-12-04",
+    slug: "3-2-1-takeoff",
+    title: "3,2,1 Takeoff",
+    excerpt:
+      "Introducing Takeoff, an app about sports takes thats really about the best way to use rngo.",
+    date: "2026-12-08",
     type: "takeoff",
     releases: [],
   },
