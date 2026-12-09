@@ -16,9 +16,9 @@ export interface PostMeta {
 
 export const posts: PostMeta[] = [
   {
-    slug: "browser-evals-in-ci",
-    title: "Every Page, Every Push",
-    excerpt: "Evaluating every page and link of a PR preview in a headless browser, in GitHub CI.",
+    slug: "introducing-takeoff",
+    title: "Introducing Takeoff",
+    excerpt: "An experiment in ",
     date: "2026-12-04",
     type: "takeoff",
     releases: [],
