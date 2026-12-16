@@ -104,6 +104,32 @@ function Table({ token }: { token: Tokens.Table }) {
   );
 }
 
+function renderListItem(tokens: Token[]): any[] {
+  return tokens.map((token, i) => {
+    switch (token.type) {
+      case "list":
+        return <List key={i} token={token as Tokens.List} nested />;
+      case "paragraph":
+        return renderInline((token as Tokens.Paragraph).tokens);
+      case "space":
+        return null;
+      default:
+        return renderInline([token]);
+    }
+  });
+}
+
+function List({ token, nested }: { token: Tokens.List; nested?: boolean }) {
+  const Container = token.ordered ? OL : UL;
+  return (
+    <Container nested={nested}>
+      {token.items.map((item, j) => (
+        <LI key={j}>{renderListItem(item.tokens)}</LI>
+      ))}
+    </Container>
+  );
+}
+
 export function Markdown({ children }: { children: string }) {
   const tokens = marked.lexer(children);
   const nodes: any[] = [];
@@ -162,18 +188,9 @@ export function Markdown({ children }: { children: string }) {
         nodes.push(<Blockquote key={i}>{(token as Tokens.Blockquote).text}</Blockquote>);
         break;
 
-      case "list": {
-        const list = token as Tokens.List;
-        const Container = list.ordered ? OL : UL;
-        nodes.push(
-          <Container key={i}>
-            {list.items.map((item, j) => (
-              <LI key={j}>{renderInline(item.tokens)}</LI>
-            ))}
-          </Container>,
-        );
+      case "list":
+        nodes.push(<List key={i} token={token as Tokens.List} />);
         break;
-      }
 
       case "table":
         nodes.push(<Table key={i} token={token as Tokens.Table} />);
