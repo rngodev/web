@@ -39,7 +39,7 @@ end: now + hours(12)
 | Key       |          | Description                                                                               |
 | --------- | -------- | ----------------------------------------------------------------------------------------- |
 | `version` | optional | The spec format version. Defaults to `1`.                                                 |
-| `key`     | optional | A unique identifier for the project, used to distinguish its specs from others.           |
+| `key`     | optional | A unique identifier and namespace for the project.                                        |
 | `seed`    | optional | The default seed for the simulation's RNG, ensuring reproducible runs.                    |
 | `start`   | optional | The starting point in time for the simulation. Accepts expressions like `now - weeks(8)`. |
 | `end`     | optional | The ending point in time for the simulation. Accepts expressions like `now + days(1)`.    |

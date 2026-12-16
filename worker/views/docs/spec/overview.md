@@ -73,7 +73,7 @@ The spec format version. Currently the only version is `1`, which is also the de
 
 ### `key` — optional
 
-A unique, meaningful identifier for the spec.
+A unique, meaningful identifier and namespace for the spec.
 
 `rngo init` will set this to the name of the project's directory by default.
 

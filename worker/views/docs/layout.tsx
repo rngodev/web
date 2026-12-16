@@ -70,17 +70,22 @@ export function Divider() {
   return <hr class="border-stone-900/10 dark:border-stone-200/10 my-8" />;
 }
 
-export function UL({ children }: { children: any }) {
+const LIST_BASE =
+  "text-sm leading-relaxed text-stone-900/70 dark:text-stone-200/70 list-outside space-y-1";
+
+export function UL({ children, nested }: { children: any; nested?: boolean }) {
   return (
-    <ul class="text-sm leading-relaxed text-stone-900/70 dark:text-stone-200/70 list-disc list-outside ml-4 mb-4 space-y-1">
+    <ul class={`${LIST_BASE} ${nested ? "list-[circle] ml-5 mt-1" : "list-disc ml-4 mb-4"}`}>
       {children}
     </ul>
   );
 }
 
-export function OL({ children }: { children: any }) {
+export function OL({ children, nested }: { children: any; nested?: boolean }) {
   return (
-    <ol class="text-sm leading-relaxed text-stone-900/70 dark:text-stone-200/70 list-decimal list-outside ml-4 mb-4 space-y-1">
+    <ol
+      class={`${LIST_BASE} ${nested ? "list-[lower-alpha] ml-5 mt-1" : "list-decimal ml-4 mb-4"}`}
+    >
       {children}
     </ol>
   );

@@ -7,11 +7,18 @@ Evaluates a [spec](/docs/spec). By default, it:
 3. routes the inputs to the appropriate [channels](/docs/spec/channel)
 4. records all data in the local eval directory
 
-## Building a Spec
+## Building the Spec
 
 `rngo eval` builds a spec based upon the contents of the local `.rngo` directory.
 
 The base of the spec is the contents of `.rngo/spec.yml`. If this file doesn't exist, the base will be an empty spec with a seed of 1.
+
+You can also pass the location of the project directory (i.e where to find the `.rngo` directory), or just a spec file itself as a positional argument:
+
+```bash
+rngo eval path/to/project
+rngo eval spec.yml
+```
 
 From there, it will merge in each file under the `.rngo/effects` directory. For example, if there was a file at `.rngo/effects/user.create.yml` with the following value:
 
@@ -50,12 +57,24 @@ effects:
 
 If the key already exists in `.rngo/spec.yml`, the `.rngo/effects` file replaces it. The same process applies to the `.rngo/channels`, `.rngo/generators` and `.rngo/signals` directories.
 
-To use another location, pass it as an argument: either a directory, or a single file that holds the whole spec:
+### Effect Subdirectories
 
-```bash
-rngo eval path/to/project
-rngo eval spec.yml
+You can use a subdirectory of the `effects` folder to groups effects under a [prototype](/docs/spec/prototype), e.g:
+
 ```
+.rngo/effects/backfill/user.create.yml
+.rngo/effects/backfill/post.create.yml
+.rngo/effects/live/user.login.yml
+```
+
+In this case, the spec would have `user.create` and `post.create` effects with `prototype: backfill` and a `user.login` effect with `prototype: live`.
+
+Some notes:
+
+- If an effect explicitly sets a prototype, it will be used instead of the subdirectory.
+- Subdirectories can't be nested - an effect file more than one level deep is an error.
+- Effect keys must be unique across all subdirectories, so two files with the same name are an error.
+- A subdirectory that does not correspond to a prototype is reported like any other unknown prototype.
 
 ## Applying Inputs
 
