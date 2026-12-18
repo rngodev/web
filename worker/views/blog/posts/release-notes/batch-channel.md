@@ -2,7 +2,7 @@ This week in [rngo 0.42.0](https://github.com/rngodev/rngo/releases/tag/0.42.0) 
 
 ## The Problem
 
-Until now, the usual way to load a database was a [`stream`](/docs/spec/channel/stream) channel that pipes individual SQL inserts into `psql`:
+Until now, the usual way to load a database was a [`stream`](/docs/spec/sink/stream) channel that pipes individual SQL inserts into `psql`:
 
 ```yaml
 type: stream
@@ -15,7 +15,7 @@ That works, but each statement is its own round trip and its own commit. So, if 
 
 ## `batch` Channel
 
-The new [`batch`](/docs/spec/channel/batch) channel appends inputs to temporary files in the eval directory, then delivers it via the specified `command`:
+The new [`batch`](/docs/spec/sink/batch) channel appends inputs to temporary files in the eval directory, then delivers it via the specified `command`:
 
 ```yaml
 type: batch
@@ -75,4 +75,4 @@ batches-loaded:
 - on Windows, `rngo eval` no longer needs administrator rights or Developer Mode to update `.rngo/evals/last`
 - for Rust users, `Channel::finish` and `Proxy::finish` now return a `Result`, and there's a new `Channel::flush` hook for custom channels that hold inputs back
 
-See the [batch channel reference](/docs/spec/channel/batch) and the [CHANGELOG](https://github.com/rngodev/rngo/blob/main/CHANGELOG.md) for all the details.
+See the [batch channel reference](/docs/spec/sink/batch) and the [CHANGELOG](https://github.com/rngodev/rngo/blob/main/CHANGELOG.md) for all the details.
