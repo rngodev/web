@@ -242,20 +242,11 @@ function SpecSidebar({ active }: { active: string }) {
         <SidebarLink href="/docs/spec/generator/select" active={active} text="select" />
         <SidebarLink href="/docs/spec/generator/string" active={active} text="string" />
       </SidebarLink>
-      <SidebarLink href="/docs/spec/channel" active={active} text="Channel">
-        <SidebarLink href="/docs/spec/channel/exec" active={active} text="exec" id="channel/exec" />
-        <SidebarLink
-          href="/docs/spec/channel/stream"
-          active={active}
-          text="stream"
-          id="channel/stream"
-        />
-        <SidebarLink
-          href="/docs/spec/channel/batch"
-          active={active}
-          text="batch"
-          id="channel/batch"
-        />
+      <SidebarLink href="/docs/spec/channel" active={active} text="Channel" />
+      <SidebarLink href="/docs/spec/sink" active={active} text="Sink">
+        <SidebarLink href="/docs/spec/sink/exec" active={active} text="exec" id="sink/exec" />
+        <SidebarLink href="/docs/spec/sink/stream" active={active} text="stream" id="sink/stream" />
+        <SidebarLink href="/docs/spec/sink/batch" active={active} text="batch" id="sink/batch" />
       </SidebarLink>
       <SidebarLink href="/docs/spec/format" active={active} text="Format">
         <SidebarLink href="/docs/spec/format/csv" active={active} text="csv" id="format/csv" />
