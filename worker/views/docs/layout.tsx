@@ -256,6 +256,7 @@ function SpecSidebar({ active }: { active: string }) {
       <SidebarLink href="/docs/spec/signal" active={active} text="Signal">
         <SidebarLink href="/docs/spec/signal/sql" active={active} text="sql" id="signal/sql" />
       </SidebarLink>
+      <SidebarLink href="/docs/spec/scenario" active={active} text="Scenario" />
     </SidebarGroup>
   );
 }
