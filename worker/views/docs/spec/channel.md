@@ -5,18 +5,21 @@
 ```yaml
 channels:
   db:
-    type: stream
-    command: psql -q $DATABASE_URL
+    transport:
+      type: batch
+      command: psql -q $DATABASE_URL
     format:
       type: sql
   api:
-    type: exec
+    transport:
+      type: exec
     format:
       type: template
       template: curl -sS -X {{data.method}} $API_BASE_URL{{{data.path}}}
   log:
-    type: stream
-    command: tail -F logs/app.log
+    transport:
+      type: stream
+      command: tail -F logs/app.log
 ```
 
 ## Output
@@ -56,7 +59,13 @@ Named overrides of `setup`, applied when `rngo eval` runs with the matching `--s
 
 ## Setup
 
-A channel's `setup` prepares the system it talks to, so `rngo eval` can be the whole command, with no wrapper script around it. It assumes the system itself (an app and its database, say) is already running; setup does the per-eval preparation, such as clearing a database or starting a headless browser. For example:
+A channel's `setup` defines how to prepare it to receive inputs, and clean up after it's finished. The setup is not responsible for deploying the system - this should be done via a separate process - but may do any of the following:
+
+- check that the system is ready
+- truncate a database
+- start an auxiliary service, e.g. a headless browser
+
+Here are some examples:
 
 ```yaml
 channels:
@@ -99,24 +108,30 @@ Setup commands run in the same shell as [`exec`](/docs/spec/channel/exec), [`str
 
 ### `services` — optional
 
-Long-running processes, by name, that rngo starts before the `before` steps and keeps running for the whole eval. Each has:
+Specifies processes that the channel depends on. Each has:
 
 - `command` — the shell command that runs it
 - `ready` — a [readiness check](#readiness-checks) that must pass before the service counts as started
 
-A service that exits, or whose check doesn't pass in time, before it's ready stops the eval before any input is sent. A service that exits during the eval is reported as soon as the eval notices, and the eval carries on, but `rngo eval` exits with a code of 1 once it's done.
+The proxy will manage these services - it will only be ready to accept inputs once all are ready, and will emit an error to the log if one goes down.
 
 ### `before` — optional
 
-Shell commands run in order, each to completion, once the services are ready. One that exits non-zero stops the eval before any input is sent, and its last lines of output are printed. The `after` steps still run.
+Shell commands to run prior to the proxy accepting inputs. Will be run in order, only after `services` are ready. If any fail, the proxy will exit.
 
 ### `ready` — optional
 
-A [readiness check](#readiness-checks) that must pass after the `before` steps. It needn't belong to a service: the `browser` channel above waits for an app that was started outside of rngo.
+A readiness check that must succeed, otherwise the proxy will exit.
+
+The check is an object, and has the following fields:
+
+- `http` — a URL that must answer a GET with a 2xx status. `$VAR` and `${VAR}` in it are read from the environment, including the local `.env`.
+- `command` — a shell command that must exit with code 0
+- `timeout` — how long to keep checking, e.g. `90s` or `2m`. Defaults to `30s`.
 
 ### `after` — optional
 
-Shell commands run in order once the eval ends, however it ends. One that exits non-zero is reported as a warning, but doesn't change the exit code of `rngo eval`.
+Shell commands to run prior to the proxy shutting down. Will be run in order - any failures will be logged as a warning.
 
 ## Readiness Checks
 
