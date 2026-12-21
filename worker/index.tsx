@@ -31,9 +31,9 @@ import format from "./views/docs/spec/format.md?raw";
 import formatSql from "./views/docs/spec/format/sql.md?raw";
 import formatCsv from "./views/docs/spec/format/csv.md?raw";
 import formatTemplate from "./views/docs/spec/format/template.md?raw";
-import channelExec from "./views/docs/spec/channel/exec.md?raw";
-import channelStream from "./views/docs/spec/channel/stream.md?raw";
-import channelBatch from "./views/docs/spec/channel/batch.md?raw";
+import transportExec from "./views/docs/spec/transport/exec.md?raw";
+import transportStream from "./views/docs/spec/transport/stream.md?raw";
+import transportBatch from "./views/docs/spec/transport/batch.md?raw";
 import signalSql from "./views/docs/spec/signal/sql.md?raw";
 import schemaOverview from "./views/docs/spec/overview.md?raw";
 import cliOverview from "./views/docs/cli/overview.md?raw";
@@ -41,9 +41,11 @@ import quickStart from "./views/docs/platform/quick-start.md?raw";
 import initializeYourProject from "./views/docs/platform/guides/initialize-your-project.md?raw";
 import writeTheSpec from "./views/docs/platform/guides/write-the-spec.md?raw";
 import channel from "./views/docs/spec/channel.md?raw";
+import transport from "./views/docs/spec/transport.md?raw";
 import effect from "./views/docs/spec/effect.md?raw";
 import signal from "./views/docs/spec/signal.md?raw";
 import prototype from "./views/docs/spec/prototype.md?raw";
+import scenario from "./views/docs/spec/scenario.md?raw";
 import generator from "./views/docs/spec/generator.md?raw";
 import concepts from "./views/docs/platform/concepts.md?raw";
 import log from "./views/docs/platform/reference/log.md?raw";
@@ -237,15 +239,17 @@ docsPage("/docs/spec/channel", "Spec", "Channel", channel);
 docsPage("/docs/spec/effect", "Spec", "Effect", effect);
 docsPage("/docs/spec/prototype", "Spec", "Prototype", prototype);
 docsPage("/docs/spec/signal", "Spec", "Signal", signal);
+docsPage("/docs/spec/scenario", "Spec", "Scenario", scenario);
 docsPage("/docs/spec/generator", "Spec", "Generator", generator);
 docsPage("/docs/spec", "Spec", "Overview", schemaOverview);
+docsPage("/docs/spec/transport", "Spec", "Transport", transport);
 docsPage("/docs/spec/format", "Spec", "Format", format);
 docsPage("/docs/spec/format/csv", "Spec", "format/csv", formatCsv);
 docsPage("/docs/spec/format/sql", "Spec", "format/sql", formatSql);
 docsPage("/docs/spec/format/template", "Spec", "format/template", formatTemplate);
-docsPage("/docs/spec/channel/exec", "Spec", "channel/exec", channelExec);
-docsPage("/docs/spec/channel/stream", "Spec", "channel/stream", channelStream);
-docsPage("/docs/spec/channel/batch", "Spec", "channel/batch", channelBatch);
+docsPage("/docs/spec/transport/exec", "Spec", "transport/exec", transportExec);
+docsPage("/docs/spec/transport/stream", "Spec", "transport/stream", transportStream);
+docsPage("/docs/spec/transport/batch", "Spec", "transport/batch", transportBatch);
 docsPage("/docs/spec/signal/sql", "Spec", "signal/sql", signalSql);
 docsPage("/docs/cli", "CLI", "Overview", cliOverview);
 docsPage("/docs/cli/init", "CLI", "init", cliInit);
@@ -293,8 +297,9 @@ const movedSections: Record<string, string> = {
   "/docs/schema/": "/docs/spec/generator/",
   "/docs/spec/schema/": "/docs/spec/generator/",
   "/docs/format/": "/docs/spec/format/",
-  "/docs/target/": "/docs/spec/channel/",
-  "/docs/spec/target/": "/docs/spec/channel/",
+  "/docs/target/": "/docs/spec/transport/",
+  "/docs/spec/target/": "/docs/spec/transport/",
+  "/docs/spec/channel/": "/docs/spec/transport/",
   "/docs/signal/": "/docs/spec/signal/",
 };
 for (const [from, to] of Object.entries(movedSections)) {
