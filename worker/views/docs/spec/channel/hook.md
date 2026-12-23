@@ -47,7 +47,7 @@ When the hook runs:
 
 ### `run` — required
 
-What the hook does: a `type`, plus that type's fields. See [Run](/docs/spec/run).
+What the hook does: a `type`, plus that type's fields. See [Run](/docs/spec/channel/hook/run).
 
 ### `needs` — optional
 

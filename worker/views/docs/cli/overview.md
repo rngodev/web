@@ -56,4 +56,4 @@ Channels, effects, generators and signals each get their own files under `.rngo/
 .rngo/generators/email.yml
 ```
 
-See the [channel](/docs/spec/channel), [effect](/docs/spec/effect), and [generator](/docs/spec/generator) references to see how to customize.
+See the [channel](/docs/spec/channel), [effect](/docs/spec/effect), and [generator](/docs/spec/effect/generator) references to see how to customize.

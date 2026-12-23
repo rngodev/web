@@ -1,8 +1,8 @@
 # wait
 
-Retries a check until it passes, or until its `timeout` runs out. The [hook](/docs/spec/hook) fails if the timeout runs out first, and the error shows why the last check failed.
+Retries a check until it passes, or until its `timeout` runs out. The [hook](/docs/spec/channel/hook) fails if the timeout runs out first, and the error shows why the last check failed.
 
-Use it to wait for the subject, or for a [`service`](/docs/spec/run/service) that a hook started, to be ready.
+Use it to wait for the subject, or for a [`service`](/docs/spec/channel/hook/run/service) that a hook started, to be ready.
 
 ## Parameters
 

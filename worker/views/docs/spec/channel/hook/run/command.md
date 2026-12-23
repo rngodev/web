@@ -1,8 +1,8 @@
 # command
 
-Runs a shell `command` to completion. The [hook](/docs/spec/hook) fails if the command exits with a non-zero code, and its last lines of stderr are shown with the error.
+Runs a shell `command` to completion. The [hook](/docs/spec/channel/hook) fails if the command exits with a non-zero code, and its last lines of stderr are shown with the error.
 
-Like [transport](/docs/spec/transport) commands, the `command` can take advantage of shell features and reference environment variables in the local `.env`.
+Like [transport](/docs/spec/channel/transport) commands, the `command` can take advantage of shell features and reference environment variables in the local `.env`.
 
 Each line it prints is recorded as an ambient [output](/docs/spec/channel#output) of the channel: stdout at `info`, stderr at `warning`.
 

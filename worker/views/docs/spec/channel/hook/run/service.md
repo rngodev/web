@@ -1,8 +1,8 @@
 # service
 
-Starts a long-running shell `command`, such as a headless browser or a local API, and keeps it running until the eval ends. Only `setup` [hooks](/docs/spec/hook) can run a `service`.
+Starts a long-running shell `command`, such as a headless browser or a local API, and keeps it running until the eval ends. Only `setup` [hooks](/docs/spec/channel/hook) can run a `service`.
 
-The hook succeeds as soon as the command has started, not once the service is ready. To wait until it's ready, add a [`wait`](/docs/spec/run/wait) hook that `needs` it.
+The hook succeeds as soon as the command has started, not once the service is ready. To wait until it's ready, add a [`wait`](/docs/spec/channel/hook/run/wait) hook that `needs` it.
 
 Once the eval ends, rngo runs the `teardown` hooks, then stops the services, last started first. A service that exits on its own before then is logged as an `error` output, and the eval exits with a code of 1 once it ends. If it exits during setup, setup stops right away, and the error names the service.
 

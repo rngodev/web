@@ -19,15 +19,15 @@ spec
 ├─ scenarios.<name>                 [Scenario](/docs/spec/scenario)
 ├─ prototypes.<name>                [Prototype](/docs/spec/prototype)
 ├─ effects.<name>                   [Effect](/docs/spec/effect)
-│  └─ generator                     [Generator](/docs/spec/generator): [array](/docs/spec/generator/array) | [constant](/docs/spec/generator/constant) | [context](/docs/spec/generator/context) |
-│                                              [function](/docs/spec/generator/function) | [number](/docs/spec/generator/number) | [object](/docs/spec/generator/object) |
-│                                              [reference](/docs/spec/generator/reference) | [select](/docs/spec/generator/select) | [string](/docs/spec/generator/string)
+│  └─ generator                     [Generator](/docs/spec/effect/generator): [array](/docs/spec/effect/generator/array) | [constant](/docs/spec/effect/generator/constant) | [context](/docs/spec/effect/generator/context) |
+│                                              [function](/docs/spec/effect/generator/function) | [number](/docs/spec/effect/generator/number) | [object](/docs/spec/effect/generator/object) |
+│                                              [reference](/docs/spec/effect/generator/reference) | [select](/docs/spec/effect/generator/select) | [string](/docs/spec/effect/generator/string)
 ├─ generators.<name>                [Custom Generator](/docs/spec/custom-generator)
 ├─ channels.<name>                  [Channel](/docs/spec/channel)
-│  ├─ transport                     [Transport](/docs/spec/transport): [exec](/docs/spec/transport/exec) | [stream](/docs/spec/transport/stream) | [batch](/docs/spec/transport/batch)
-│  ├─ format                        [Format](/docs/spec/format): [csv](/docs/spec/format/csv) | [sql](/docs/spec/format/sql) | [template](/docs/spec/format/template)
-│  └─ hooks.<name>                  [Hook](/docs/spec/hook)
-│     └─ run                        [Run](/docs/spec/run): [command](/docs/spec/run/command) | [service](/docs/spec/run/service) | [wait](/docs/spec/run/wait)
+│  ├─ transport                     [Transport](/docs/spec/channel/transport): [exec](/docs/spec/channel/transport/exec) | [stream](/docs/spec/channel/transport/stream) | [batch](/docs/spec/channel/transport/batch)
+│  ├─ format                        [Format](/docs/spec/channel/format): [csv](/docs/spec/channel/format/csv) | [sql](/docs/spec/channel/format/sql) | [template](/docs/spec/channel/format/template)
+│  └─ hooks.<name>                  [Hook](/docs/spec/channel/hook)
+│     └─ run                        [Run](/docs/spec/channel/hook/run): [command](/docs/spec/channel/hook/run/command) | [service](/docs/spec/channel/hook/run/service) | [wait](/docs/spec/channel/hook/run/wait)
 └─ signals.<name>                   [Signal](/docs/spec/signal): [sql](/docs/spec/signal/sql)
 ```
 
@@ -83,10 +83,10 @@ Several component types within a spec are represented as [discriminated unions](
 
 The spec component types that are represented as discriminated unions are:
 
-- [generator](/docs/spec/generator)
-- [transport](/docs/spec/transport)
-- [format](/docs/spec/format)
-- a hook's [run](/docs/spec/run)
+- [generator](/docs/spec/effect/generator)
+- [transport](/docs/spec/channel/transport)
+- [format](/docs/spec/channel/format)
+- a hook's [run](/docs/spec/channel/hook/run)
 - [signal](/docs/spec/signal)
 
 You can see in the example above that each of these component types have a `type` parameter. In fact, the effect has a generator of type `object`, which has nested generators of types `number` and `string` - each has a different parameter schema.

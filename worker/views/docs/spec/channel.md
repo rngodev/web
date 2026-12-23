@@ -51,24 +51,24 @@ A channel _may_ produce outputs which will be added to [the log](/docs/reference
 
 **Interactive** outputs always include an `input_id` foreign key to the input that caused it. Currently, these will only come from channels with an `exec` transport.
 
-**Ambient** outputs come from `stream` and `batch` transports, and from a channel's [hooks](/docs/spec/hook). They may come from channels that take inputs, or from read-only channels.
+**Ambient** outputs come from `stream` and `batch` transports, and from a channel's [hooks](/docs/spec/channel/hook). They may come from channels that take inputs, or from read-only channels.
 
 ## Hooks
 
-A channel may use [hooks](/docs/spec/hook) to set itself up before it receives inputs, or to clean up afterwards: truncating a database, starting a headless browser, or checking that the subject is ready.
+A channel may use [hooks](/docs/spec/channel/hook) to set itself up before it receives inputs, or to clean up afterwards: truncating a database, starting a headless browser, or checking that the subject is ready.
 
 ## Parameters
 
 ### `transport` — required
 
-How the channel delivers inputs: a `type`, such as `exec`, `stream` or `batch`, plus that type's own fields. See the [transport reference](/docs/spec/transport).
+How the channel delivers inputs: a `type`, such as `exec`, `stream` or `batch`, plus that type's own fields. See the [transport reference](/docs/spec/channel/transport).
 
 ### `format` — optional
 
 Defines how it will transform an input prior to sending it to the system. If no format is specified, the input's JSON-encoded data will be sent.
 
-See the [format reference](/docs/spec/format).
+See the [format reference](/docs/spec/channel/format).
 
 ### `hooks` — optional
 
-A map of named hooks to run before the channel receives its first input, or after it receives its last. See the [hook reference](/docs/spec/hook).
+A map of named hooks to run before the channel receives its first input, or after it receives its last. See the [hook reference](/docs/spec/channel/hook).

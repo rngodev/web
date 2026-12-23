@@ -1,6 +1,6 @@
 # Custom Generator
 
-Ultimately, an [effect's](/docs/spec/effect) generator must be a composition of [primitive generator types](/docs/spec/generator#primitive-types), but a spec may define custom generator types under the `generators` field that can be shared _across_ effects.
+Ultimately, an [effect's](/docs/spec/effect) generator must be a composition of [primitive generator types](/docs/spec/effect/generator#primitive-types), but a spec may define custom generator types under the `generators` field that can be shared _across_ effects.
 
 Here's how you'd define and use a custom `uuid` generator type:
 

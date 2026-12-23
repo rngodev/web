@@ -54,7 +54,7 @@ channels:
 
 ## What It Can Change
 
-A scenario has the same shape as the [spec](/docs/spec#parameters), but every field is optional. It can change anything in the spec except `version` and `scenarios`: the `seed`, the top-level `start` and `end`, [prototypes](/docs/spec/prototype), [effects](/docs/spec/effect), [channels](/docs/spec/channel), [generators](/docs/spec/generator) and [signals](/docs/spec/signal).
+A scenario has the same shape as the [spec](/docs/spec#parameters), but every field is optional. It can change anything in the spec except `version` and `scenarios`: the `seed`, the top-level `start` and `end`, [prototypes](/docs/spec/prototype), [effects](/docs/spec/effect), [channels](/docs/spec/channel), [generators](/docs/spec/effect/generator) and [signals](/docs/spec/signal).
 
 It can also add things that the spec doesn't have, such as a channel that's only used in CI.
 

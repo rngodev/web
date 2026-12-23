@@ -40,15 +40,15 @@ It will endlessly generate values that look like this:
 
 A generator is represented as a [discriminated union](/docs/spec#discriminated-unions) of primitive types, and some are composites, i.e. they take other generators as parameters:
 
-- [array](/docs/spec/generator/array) - generates an array of values from an `items` generator
-- [constant](/docs/spec/generator/constant) - emits a literal value
-- [context](/docs/spec/generator/context) - emits a value from the simulation's dynamic context
-- [function](/docs/spec/generator/function) - evaluates a CEL expression over named sub-generators
-- [number](/docs/spec/generator/number) - generates decimal or integer values
-- [object](/docs/spec/generator/object) - generates an object from named property generators
-- [reference](/docs/spec/generator/reference) - samples values emitted by another effect
-- [select](/docs/spec/generator/select) - selects one of several sub-generators at random
-- [string](/docs/spec/generator/string) - generates a string value
+- [array](/docs/spec/effect/generator/array) - generates an array of values from an `items` generator
+- [constant](/docs/spec/effect/generator/constant) - emits a literal value
+- [context](/docs/spec/effect/generator/context) - emits a value from the simulation's dynamic context
+- [function](/docs/spec/effect/generator/function) - evaluates a CEL expression over named sub-generators
+- [number](/docs/spec/effect/generator/number) - generates decimal or integer values
+- [object](/docs/spec/effect/generator/object) - generates an object from named property generators
+- [reference](/docs/spec/effect/generator/reference) - samples values emitted by another effect
+- [select](/docs/spec/effect/generator/select) - selects one of several sub-generators at random
+- [string](/docs/spec/effect/generator/string) - generates a string value
 
 ## Custom Types
 

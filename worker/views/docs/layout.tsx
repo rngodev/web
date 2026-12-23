@@ -36,6 +36,33 @@ export function H3({ children }: { children: any }) {
   return <h3 class="text-base font-medium tracking-tight mt-8 mb-2">{children}</h3>;
 }
 
+export function Breadcrumbs({
+  trail,
+  current,
+}: {
+  trail: { href: string; text: string }[];
+  current: string;
+}) {
+  return (
+    <nav aria-label="Breadcrumb" class="mb-3 text-xs text-stone-900/50 dark:text-stone-200/50">
+      <ol class="flex flex-wrap items-center gap-x-1.5">
+        {trail.map((crumb) => (
+          <li class="flex items-center gap-x-1.5">
+            <a
+              href={crumb.href}
+              class="transition-colors hover:text-amber-700 dark:hover:text-amber-400"
+            >
+              {crumb.text}
+            </a>
+            <span aria-hidden="true">›</span>
+          </li>
+        ))}
+        <li aria-current="page">{current}</li>
+      </ol>
+    </nav>
+  );
+}
+
 export function P({ children }: { children: any }) {
   return (
     <p class="text-sm leading-relaxed text-stone-900/70 dark:text-stone-200/70 mb-4">{children}</p>
@@ -287,7 +314,12 @@ function SpecSidebar({ active }: { active: string }) {
   return (
     <SidebarGroup>
       <SidebarLink href="/docs/spec" active={active} text="Overview" />
-      <SidebarLink href="/docs/spec/effect" active={active} text="Effect" />
+      <SidebarLink
+        href="/docs/spec/effect"
+        active={active}
+        text="Effect"
+        covers={["Generator", "generator/", "Custom Generator"]}
+      />
       <SidebarLink
         href="/docs/spec/channel"
         active={active}
@@ -297,12 +329,6 @@ function SpecSidebar({ active }: { active: string }) {
       <SidebarLink href="/docs/spec/signal" active={active} text="Signal" covers={["signal/"]} />
       <SidebarLink href="/docs/spec/scenario" active={active} text="Scenario" />
       <SidebarLink href="/docs/spec/prototype" active={active} text="Prototype" />
-      <SidebarLink
-        href="/docs/spec/generator"
-        active={active}
-        text="Generator"
-        covers={["generator/", "Custom Generator"]}
-      />
     </SidebarGroup>
   );
 }
