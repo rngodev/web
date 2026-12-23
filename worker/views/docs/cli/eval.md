@@ -3,7 +3,7 @@
 Evaluates a [spec](/docs/spec). By default, it:
 
 1. builds the spec based upon the `.rngo` directory
-2. runs each channel's setup [hooks](/docs/spec/channel#hooks)
+2. runs each channel's setup [hooks](/docs/spec/hook)
 3. runs the simulation locally
 4. routes the inputs to the appropriate [channels](/docs/spec/channel)
 5. runs the channels' teardown hooks
@@ -104,7 +104,7 @@ In this case, all inputs from the `invoice.create` effect will be piped to the `
 
 ## Hooks
 
-Before sending any input, `rngo eval` runs the `setup` [hooks](/docs/spec/channel#hooks) of each channel it will send inputs to, each once the hooks it needs have succeeded: starting services, running commands and waiting on checks, printing each as it goes. When the eval ends, it runs their `teardown` hooks, then stops the services. A teardown hook that fails or is skipped is printed as a warning.
+Before sending any input, `rngo eval` runs the `setup` [hooks](/docs/spec/hook) of each channel it will send inputs to, each once the hooks it needs have succeeded: starting services, running commands and waiting on checks, printing each as it goes. When the eval ends, it runs their `teardown` hooks, then stops the services. A teardown hook that fails or is skipped is printed as a warning.
 
 If a setup hook fails, the eval sends nothing and exits with a code of 1, printing what failed with its last lines of output. Hooks' output and timings are recorded in the eval's log either way.
 

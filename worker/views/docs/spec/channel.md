@@ -51,19 +51,11 @@ A channel _may_ produce outputs which will be added to [the log](/docs/reference
 
 **Interactive** outputs always include an `input_id` foreign key to the input that caused it. Currently, these will only come from channels with an `exec` transport.
 
-**Ambient** outputs come from `stream` and `batch` transports, and from a channel's setup hooks. They may come from channels that take inputs, or from read-only channels.
+**Ambient** outputs come from `stream` and `batch` transports, and from a channel's [hooks](/docs/spec/hook). They may come from channels that take inputs, or from read-only channels.
 
 ## Hooks
 
-A channel may use `hooks` to set itself up prior to receiving inputs, or to tear things down afterwards. For example, it may:
-
-- truncate a database
-- start an auxiliary service, e.g. a headless browser
-- check that the subject is ready
-
-A channel should not use hooks, though, for deploying or starting the subject itself - this should be handled by a process outside of rngo.
-
-Each command is logged as a `setup` metadata row with its start and end times and exit status.
+A channel may use [hooks](/docs/spec/hook) to set itself up before it receives inputs, or to clean up afterwards: truncating a database, starting a headless browser, or checking that the subject is ready.
 
 ## Parameters
 
@@ -79,55 +71,4 @@ See the [format reference](/docs/spec/format).
 
 ### `hooks` — optional
 
-A map of named hooks to be run before the channel receives its first input, or after it receives its last.
-
-Each hook takes three fields:
-
-#### `phase` — required
-
-`setup` hooks run before inputs and `teardown` hooks run after.
-
-- if a `setup` hook fails, the proxy will not start
-- if a `teardown` hook fails, a warning will be logged
-- `teardown` hooks also run after any services from `setup` are stopped
-
-#### `run` — required
-
-What the hook does: a [`command`](#command), [`service`](#service) or [`wait`](#wait).
-
-#### `needs` — optional
-
-The names of the channel's other hooks that must succeed before this one starts.
-
-- dependent hook runs as soon as every hook it `needs` has succeeded
-- independent hooks may run in parallel
-- unknown and cyclical `needs` result in parse errors
-
-## Runs
-
-A hook's `run` has a `type`, plus that type's fields.
-
-### `command`
-
-Runs a shell `command` to completion. The hook fails if the command exits with a non-zero code.
-
-### `service`
-
-Starts a long-running shell `command`, such as a headless browser or a local API, and keeps it running until the eval ends. The hook succeeds as soon as the command has started; to wait until the service is ready, add a [`wait`](#wait) hook that `needs` it. A service that exits on its own during the eval is logged as an error, and the eval exits with a code of 1 once it ends.
-
-Only `setup` hooks can run a `service`.
-
-### `wait`
-
-Retries a check until it passes, or until its `timeout` runs out. It has exactly one of:
-
-- `http` — a URL that must answer a GET with a 2xx status. `$VAR` and `${VAR}` in it are read from the environment, including the local `.env`.
-- `command` — a shell command that must exit with code 0
-
-And optionally:
-
-- `timeout` — how long to keep checking, e.g. `90s` or `2m`. Defaults to `30s`.
-
-## Hooks in the Log
-
-Each line a hook's command prints is logged as an [output](#output) of its channel, with no `input_id`, and each hook writes a `hook` metadata row naming it, with its start and end times and its exit status, whether its check passed, or that it was skipped. See [the log reference](/docs/reference/log) for the details.
+A map of named hooks to run before the channel receives its first input, or after it receives its last. See the [hook reference](/docs/spec/hook).

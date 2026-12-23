@@ -7,7 +7,33 @@ There are two ways of representing a spec:
 1. via a [Rust DSL](https://crates.io/crates/rngo)
 2. as a JSON (or YAML) object
 
-This reference will focus on the JSON / YAML representation. Here's an example:
+This reference will focus on the JSON / YAML representation.
+
+## Structure
+
+Every part of a spec has a place in this tree, and a page of its own. `<name>` is a key you choose; a `|` separates the types a [discriminated union](#discriminated-unions) can take.
+
+```tree
+spec
+├─ version, key, seed, start, end   [Parameters](#parameters)
+├─ prototypes.<name>                [Prototype](/docs/spec/prototype)
+├─ effects.<name>                   [Effect](/docs/spec/effect)
+│  └─ generator                     [Generator](/docs/spec/generator): [array](/docs/spec/generator/array) | [constant](/docs/spec/generator/constant) | [context](/docs/spec/generator/context) |
+│                                              [function](/docs/spec/generator/function) | [number](/docs/spec/generator/number) | [object](/docs/spec/generator/object) |
+│                                              [reference](/docs/spec/generator/reference) | [select](/docs/spec/generator/select) | [string](/docs/spec/generator/string)
+├─ generators.<name>                [Custom generator type](/docs/spec/generator#custom-types)
+├─ channels.<name>                  [Channel](/docs/spec/channel)
+│  ├─ transport                     [Transport](/docs/spec/transport): [exec](/docs/spec/transport/exec) | [stream](/docs/spec/transport/stream) | [batch](/docs/spec/transport/batch)
+│  ├─ format                        [Format](/docs/spec/format): [csv](/docs/spec/format/csv) | [sql](/docs/spec/format/sql) | [template](/docs/spec/format/template)
+│  └─ hooks.<name>                  [Hook](/docs/spec/hook)
+│     └─ run                        [Run](/docs/spec/hook#run-types): [command](/docs/spec/hook/command) | [service](/docs/spec/hook/service) | [wait](/docs/spec/hook/wait)
+├─ signals.<name>                   [Signal](/docs/spec/signal): [sql](/docs/spec/signal/sql)
+└─ scenarios.<name>                 [Scenario](/docs/spec/scenario)
+```
+
+A generator can contain other generators (an `object`'s `properties`, an `array`'s `items`, and so on), so that branch nests as deep as the data does.
+
+## Example
 
 ```yaml
 version: 1
@@ -58,8 +84,9 @@ Several component types within a spec are represented as [discriminated unions](
 The spec component types that are represented as discriminated unions are:
 
 - [generator](/docs/spec/generator)
+- [transport](/docs/spec/transport)
 - [format](/docs/spec/format)
-- [channel](/docs/spec/channel)
+- a hook's [run](/docs/spec/hook#run-types)
 - [signal](/docs/spec/signal)
 
 You can see in the example above that each of these component types have a `type` parameter. In fact, the effect has a generator of type `object`, which has nested generators of types `number` and `string` - each has a different parameter schema.

@@ -5,6 +5,7 @@ import {
   Blockquote,
   CodeBlock,
   Divider,
+  TreeBlock,
   H1,
   H2,
   H3,
@@ -180,9 +181,17 @@ export function Markdown({ children }: { children: string }) {
         break;
       }
 
-      case "code":
-        nodes.push(<CodeBlock key={i}>{(token as Tokens.Code).text}</CodeBlock>);
+      case "code": {
+        const code = token as Tokens.Code;
+        nodes.push(
+          code.lang === "tree" ? (
+            <TreeBlock key={i}>{code.text}</TreeBlock>
+          ) : (
+            <CodeBlock key={i}>{code.text}</CodeBlock>
+          ),
+        );
         break;
+      }
 
       case "blockquote":
         nodes.push(<Blockquote key={i}>{(token as Tokens.Blockquote).text}</Blockquote>);

@@ -58,6 +58,51 @@ export function CodeBlock({ children }: { children: string }) {
   );
 }
 
+const TREE_LINK = /\[([^\]]+)\]\(([^)]+)\)/g;
+const TREE_GLYPHS = /([│├└─]+)/;
+
+/** Plain tree text, with its box-drawing glyphs dimmed. */
+function treeText(text: string) {
+  return text
+    .split(TREE_GLYPHS)
+    .map((part, i) => (i % 2 === 1 ? <span class="text-stone-600">{part}</span> : part));
+}
+
+/**
+ * A code block of plain text, such as a box-drawing tree, whose markdown links (`[text](href)`)
+ * render as links, so the source still reads as plain text.
+ */
+export function TreeBlock({ children }: { children: string }) {
+  const lines = children.split("\n").map((line, i) => {
+    const parts: any[] = [];
+    let last = 0;
+    for (const match of line.matchAll(TREE_LINK)) {
+      parts.push(treeText(line.slice(last, match.index)));
+      parts.push(
+        <a
+          href={match[2]}
+          class="text-amber-400 underline decoration-amber-400/30 underline-offset-2 transition-colors hover:decoration-amber-400"
+        >
+          {match[1]}
+        </a>,
+      );
+      last = match.index + match[0].length;
+    }
+    parts.push(treeText(line.slice(last)));
+    return (
+      <span key={i}>
+        {parts}
+        {"\n"}
+      </span>
+    );
+  });
+  return (
+    <pre class="bg-stone-900 dark:bg-stone-800 text-stone-200 text-xs leading-relaxed p-5 overflow-x-auto mb-6 rounded-sm border border-stone-900/10 dark:border-stone-200/10">
+      <code>{lines}</code>
+    </pre>
+  );
+}
+
 export function InlineCode({ children }: { children: any }) {
   return (
     <code class="text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-stone-800 px-1.5 py-0.5 text-xs rounded-sm">
@@ -227,57 +272,80 @@ function PlatformSidebar({ active }: { active: string }) {
 
 function SpecSidebar({ active }: { active: string }) {
   return (
-    <SidebarGroup>
-      <SidebarLink href="/docs/spec" active={active} text="Overview" />
-      <SidebarLink href="/docs/spec/effect" active={active} text="Effect" />
-      <SidebarLink href="/docs/spec/prototype" active={active} text="Prototype" />
-      <SidebarLink href="/docs/spec/generator" active={active} text="Generator">
-        <SidebarLink href="/docs/spec/generator/array" active={active} text="array" />
-        <SidebarLink href="/docs/spec/generator/constant" active={active} text="constant" />
-        <SidebarLink href="/docs/spec/generator/context" active={active} text="context" />
-        <SidebarLink href="/docs/spec/generator/function" active={active} text="function" />
-        <SidebarLink href="/docs/spec/generator/number" active={active} text="number" />
-        <SidebarLink href="/docs/spec/generator/object" active={active} text="object" />
-        <SidebarLink href="/docs/spec/generator/reference" active={active} text="reference" />
-        <SidebarLink href="/docs/spec/generator/select" active={active} text="select" />
-        <SidebarLink href="/docs/spec/generator/string" active={active} text="string" />
-      </SidebarLink>
-      <SidebarLink href="/docs/spec/channel" active={active} text="Channel" />
-      <SidebarLink href="/docs/spec/transport" active={active} text="Transport">
-        <SidebarLink
-          href="/docs/spec/transport/exec"
-          active={active}
-          text="exec"
-          id="transport/exec"
-        />
-        <SidebarLink
-          href="/docs/spec/transport/stream"
-          active={active}
-          text="stream"
-          id="transport/stream"
-        />
-        <SidebarLink
-          href="/docs/spec/transport/batch"
-          active={active}
-          text="batch"
-          id="transport/batch"
-        />
-      </SidebarLink>
-      <SidebarLink href="/docs/spec/format" active={active} text="Format">
-        <SidebarLink href="/docs/spec/format/csv" active={active} text="csv" id="format/csv" />
-        <SidebarLink href="/docs/spec/format/sql" active={active} text="sql" id="format/sql" />
-        <SidebarLink
-          href="/docs/spec/format/template"
-          active={active}
-          text="template"
-          id="format/template"
-        />
-      </SidebarLink>
-      <SidebarLink href="/docs/spec/signal" active={active} text="Signal">
-        <SidebarLink href="/docs/spec/signal/sql" active={active} text="sql" id="signal/sql" />
-      </SidebarLink>
-      <SidebarLink href="/docs/spec/scenario" active={active} text="Scenario" />
-    </SidebarGroup>
+    <>
+      <SidebarGroup>
+        <SidebarLink href="/docs/spec" active={active} text="Overview" />
+        <SidebarLink href="/docs/spec/scenario" active={active} text="Scenario" />
+      </SidebarGroup>
+      <SidebarGroup title="Simulation">
+        <SidebarLink href="/docs/spec/effect" active={active} text="Effect" />
+        <SidebarLink href="/docs/spec/prototype" active={active} text="Prototype" />
+        <SidebarLink href="/docs/spec/generator" active={active} text="Generator">
+          <SidebarLink href="/docs/spec/generator/array" active={active} text="array" />
+          <SidebarLink href="/docs/spec/generator/constant" active={active} text="constant" />
+          <SidebarLink href="/docs/spec/generator/context" active={active} text="context" />
+          <SidebarLink href="/docs/spec/generator/function" active={active} text="function" />
+          <SidebarLink href="/docs/spec/generator/number" active={active} text="number" />
+          <SidebarLink href="/docs/spec/generator/object" active={active} text="object" />
+          <SidebarLink href="/docs/spec/generator/reference" active={active} text="reference" />
+          <SidebarLink href="/docs/spec/generator/select" active={active} text="select" />
+          <SidebarLink href="/docs/spec/generator/string" active={active} text="string" />
+        </SidebarLink>
+      </SidebarGroup>
+      <SidebarGroup title="Proxy">
+        <SidebarLink href="/docs/spec/channel" active={active} text="Channel" />
+        <SidebarLink href="/docs/spec/transport" active={active} text="Transport">
+          <SidebarLink
+            href="/docs/spec/transport/exec"
+            active={active}
+            text="exec"
+            id="transport/exec"
+          />
+          <SidebarLink
+            href="/docs/spec/transport/stream"
+            active={active}
+            text="stream"
+            id="transport/stream"
+          />
+          <SidebarLink
+            href="/docs/spec/transport/batch"
+            active={active}
+            text="batch"
+            id="transport/batch"
+          />
+        </SidebarLink>
+        <SidebarLink href="/docs/spec/format" active={active} text="Format">
+          <SidebarLink href="/docs/spec/format/csv" active={active} text="csv" id="format/csv" />
+          <SidebarLink href="/docs/spec/format/sql" active={active} text="sql" id="format/sql" />
+          <SidebarLink
+            href="/docs/spec/format/template"
+            active={active}
+            text="template"
+            id="format/template"
+          />
+        </SidebarLink>
+        <SidebarLink href="/docs/spec/hook" active={active} text="Hook">
+          <SidebarLink
+            href="/docs/spec/hook/command"
+            active={active}
+            text="command"
+            id="hook/command"
+          />
+          <SidebarLink
+            href="/docs/spec/hook/service"
+            active={active}
+            text="service"
+            id="hook/service"
+          />
+          <SidebarLink href="/docs/spec/hook/wait" active={active} text="wait" id="hook/wait" />
+        </SidebarLink>
+      </SidebarGroup>
+      <SidebarGroup title="Audit">
+        <SidebarLink href="/docs/spec/signal" active={active} text="Signal">
+          <SidebarLink href="/docs/spec/signal/sql" active={active} text="sql" id="signal/sql" />
+        </SidebarLink>
+      </SidebarGroup>
+    </>
   );
 }
 
