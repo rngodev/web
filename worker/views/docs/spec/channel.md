@@ -1,65 +1,6 @@
 # Channel
 
-**Channels** are how the [proxy](/docs/concepts#proxy) sends inputs to and receives outputs from interfaces in the [subject system](/docs/concepts#subject). For example:
-
-```yaml
-channels:
-  db:
-    transport:
-      type: stream
-      command: psql -q $DATABASE_URL
-    format:
-      type: sql
-  api:
-    transport:
-      type: exec
-    format:
-      type: template
-      template: curl -sS -X {{data.method}} $API_BASE_URL{{{data.path}}}
-  log:
-    transport:
-      type: stream
-      command: tail -F logs/app.log
-```
-
-## Output
-
-A channel _may_ produce outputs, which could be either:
-
-- **interactive**, or explicitly caused by one input, e.g. a response to an HTTP request
-- **ambient**, or having ambiguous causality, e.g. an application log line
-
-In either case, every output is added to the log and may be included in a [signal](/docs/spec/signal).
-
-Interactive outputs always include an `input_id` foreign key to the input that caused it. Currently, these will only come from channels with an `exec` transport.
-
-Ambient outputs come from `stream` and `batch` transports, and from a channel's [hooks](#hooks). They may come from channels that take inputs, or from read-only channels.
-
-## Fields
-
-### `transport` — required
-
-How the channel delivers inputs: a `type`, such as `exec`, `stream` or `batch`, plus that type's own fields. See the [transport reference](/docs/spec/transport).
-
-### `format` — optional
-
-Defines how it will transform an input prior to sending it to the system. If no format is specified, the input's JSON-encoded data will be sent.
-
-See the [format reference](/docs/spec/format) for the supported types.
-
-### `hooks` — optional
-
-Commands, services and checks that [`rngo eval`](/docs/cli/eval) runs to prepare what the channel talks to before the eval sends it anything, and to clean up afterwards. See [Hooks](#hooks).
-
-## Hooks
-
-A channel's `hooks` define how to prepare it to receive inputs and how to clean up after it's finished. Hooks are not responsible for deploying the system - this should be done via a separate process - but may do any of the following:
-
-- check that the system is ready
-- truncate a database
-- start an auxiliary service, e.g. a headless browser
-
-`hooks` is a map of named hooks. Here are some examples:
+**Channels** are how the [proxy](/docs/concepts#proxy) delivers inputs to and captures outputs from the [subject](/docs/concepts#subject). For example:
 
 ```yaml
 channels:
@@ -91,32 +32,76 @@ channels:
         run:
           type: service
           command: lightpanda serve --host 127.0.0.1 --port 9222
-      lightpanda-available:
+      lightpanda-ready:
         phase: setup
         needs: [lightpanda]
         run:
           type: wait
           http: http://127.0.0.1:9222/json/version
-      health:
+      app-ready:
         phase: setup
         run:
           type: wait
           http: ${API_BASE_URL}/api/health
 ```
 
-Each hook has these fields:
+## Output
 
-- `phase` — required. `setup` hooks run before the eval sends its first input; `teardown` hooks run once it ends.
-- `needs` — optional. The names of the channel's other hooks that must succeed before this one starts. A `teardown` hook can need `setup` hooks, but not the other way around.
-- `run` — required. What the hook does: a [`command`](#command), [`service`](#service) or [`wait`](#wait).
+A channel _may_ produce outputs which will be added to [the log](/docs/reference/log) and may be included in a [signal](/docs/spec/signal).
 
-A channel's hooks run only when the eval sends inputs to it: when an effect names the channel, or its [prototype](/docs/spec/prototype) does. Channels are set up one at a time, in order of their keys. Within a channel, a hook starts as soon as every hook it `needs` has succeeded, so hooks that don't need each other run at the same time. In the example above, `lightpanda` and `health` start together, and `lightpanda-available` starts once `lightpanda` has. The eval sends its first input only once every `setup` hook has succeeded. A `setup` hook that fails stops the eval, and so does a service that exits during setup.
+**Interactive** outputs always include an `input_id` foreign key to the input that caused it. Currently, these will only come from channels with an `exec` transport.
 
-Once the eval ends, however it ends (finished, failed or stopped with ctrl-c), rngo runs every channel's `teardown` hooks, then stops the services it started, last started first. Teardown runs before the services stop, so its hooks can still use them. A `teardown` hook that fails is logged as a warning, and the rest still run, except those that need it. A `teardown` hook is also skipped if a `setup` hook it needs didn't succeed, so cleanup that depends on a step of setup runs only if that step did.
+**Ambient** outputs come from `stream` and `batch` transports, and from a channel's setup hooks. They may come from channels that take inputs, or from read-only channels.
 
-rngo checks the hooks before running any: a `needs` that names a hook the channel doesn't have, hooks that need each other in a cycle, and a `setup` hook that needs a `teardown` hook are all errors.
+## Hooks
 
-Hook commands run in the same shell as [`exec`](/docs/spec/transport/exec), [`stream`](/docs/spec/transport/stream) and [`batch`](/docs/spec/transport/batch) transport commands, so they can use the variables in the local `.env`.
+A channel may use `hooks` to set itself up prior to receiving inputs, or to tear things down afterwards. For example, it may:
+
+- truncate a database
+- start an auxiliary service, e.g. a headless browser
+- check that the subject is ready
+
+A channel should not use hooks, though, for deploying or starting the subject itself - this should be handled by a process outside of rngo.
+
+Each command is logged as a `setup` metadata row with its start and end times and exit status.
+
+## Parameters
+
+### `transport` — required
+
+How the channel delivers inputs: a `type`, such as `exec`, `stream` or `batch`, plus that type's own fields. See the [transport reference](/docs/spec/transport).
+
+### `format` — optional
+
+Defines how it will transform an input prior to sending it to the system. If no format is specified, the input's JSON-encoded data will be sent.
+
+See the [format reference](/docs/spec/format).
+
+### `hooks` — optional
+
+A map of named hooks to be run before the channel receives its first input, or after it receives its last.
+
+Each hook takes three fields:
+
+#### `phase` — required
+
+`setup` hooks run before inputs and `teardown` hooks run after.
+
+- if a `setup` hook fails, the proxy will not start
+- if a `teardown` hook fails, a warning will be logged
+- `teardown` hooks also run after any services from `setup` are stopped
+
+#### `run` — required
+
+What the hook does: a [`command`](#command), [`service`](#service) or [`wait`](#wait).
+
+#### `needs` — optional
+
+The names of the channel's other hooks that must succeed before this one starts.
+
+- dependent hook runs as soon as every hook it `needs` has succeeded
+- independent hooks may run in parallel
+- unknown and cyclical `needs` result in parse errors
 
 ## Runs
 
@@ -142,20 +127,6 @@ Retries a check until it passes, or until its `timeout` runs out. It has exactly
 And optionally:
 
 - `timeout` — how long to keep checking, e.g. `90s` or `2m`. Defaults to `30s`.
-
-## Hooks in Scenarios
-
-Because hooks are named, a [scenario](/docs/spec/scenario) can remove one with `null`, for example where something else has already prepared the system:
-
-```yaml
-# .rngo/scenarios/ci.yml
-channels:
-  db:
-    hooks:
-      truncate-db: null
-```
-
-A scenario can also replace or add a hook, or clear all of a channel's hooks with `hooks: null`. Removing a hook that another hook `needs` is an error, so remove both.
 
 ## Hooks in the Log
 
