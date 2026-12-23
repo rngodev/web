@@ -219,9 +219,20 @@ function SidebarGroup(props: PropsWithChildren<{ title?: string }>) {
 }
 
 function SidebarLink(
-  props: PropsWithChildren<{ href: string; active: string; text: string; id?: string }>,
+  props: PropsWithChildren<{
+    href: string;
+    active: string;
+    text: string;
+    id?: string;
+    // Other pages this entry stands for: an id, or a prefix ending in "/" such as "transport/".
+    covers?: string[];
+  }>,
 ) {
-  const isActive = props.active === (props.id ?? props.text);
+  const isActive =
+    props.active === (props.id ?? props.text) ||
+    (props.covers ?? []).some((c) =>
+      c.endsWith("/") ? props.active.startsWith(c) : props.active === c,
+    );
   return (
     <li>
       <a
@@ -271,81 +282,28 @@ function PlatformSidebar({ active }: { active: string }) {
 }
 
 function SpecSidebar({ active }: { active: string }) {
+  // Only the spec's top-level parts are listed. Their nested parts and union members have pages
+  // linked from them, and highlight the entry they sit under.
   return (
-    <>
-      <SidebarGroup>
-        <SidebarLink href="/docs/spec" active={active} text="Overview" />
-        <SidebarLink href="/docs/spec/scenario" active={active} text="Scenario" />
-      </SidebarGroup>
-      <SidebarGroup title="Simulation">
-        <SidebarLink href="/docs/spec/effect" active={active} text="Effect" />
-        <SidebarLink href="/docs/spec/prototype" active={active} text="Prototype" />
-        <SidebarLink href="/docs/spec/generator" active={active} text="Generator">
-          <SidebarLink href="/docs/spec/generator/array" active={active} text="array" />
-          <SidebarLink href="/docs/spec/generator/constant" active={active} text="constant" />
-          <SidebarLink href="/docs/spec/generator/context" active={active} text="context" />
-          <SidebarLink href="/docs/spec/generator/function" active={active} text="function" />
-          <SidebarLink href="/docs/spec/generator/number" active={active} text="number" />
-          <SidebarLink href="/docs/spec/generator/object" active={active} text="object" />
-          <SidebarLink href="/docs/spec/generator/reference" active={active} text="reference" />
-          <SidebarLink href="/docs/spec/generator/select" active={active} text="select" />
-          <SidebarLink href="/docs/spec/generator/string" active={active} text="string" />
-        </SidebarLink>
-      </SidebarGroup>
-      <SidebarGroup title="Proxy">
-        <SidebarLink href="/docs/spec/channel" active={active} text="Channel" />
-        <SidebarLink href="/docs/spec/transport" active={active} text="Transport">
-          <SidebarLink
-            href="/docs/spec/transport/exec"
-            active={active}
-            text="exec"
-            id="transport/exec"
-          />
-          <SidebarLink
-            href="/docs/spec/transport/stream"
-            active={active}
-            text="stream"
-            id="transport/stream"
-          />
-          <SidebarLink
-            href="/docs/spec/transport/batch"
-            active={active}
-            text="batch"
-            id="transport/batch"
-          />
-        </SidebarLink>
-        <SidebarLink href="/docs/spec/format" active={active} text="Format">
-          <SidebarLink href="/docs/spec/format/csv" active={active} text="csv" id="format/csv" />
-          <SidebarLink href="/docs/spec/format/sql" active={active} text="sql" id="format/sql" />
-          <SidebarLink
-            href="/docs/spec/format/template"
-            active={active}
-            text="template"
-            id="format/template"
-          />
-        </SidebarLink>
-        <SidebarLink href="/docs/spec/hook" active={active} text="Hook">
-          <SidebarLink
-            href="/docs/spec/hook/command"
-            active={active}
-            text="command"
-            id="hook/command"
-          />
-          <SidebarLink
-            href="/docs/spec/hook/service"
-            active={active}
-            text="service"
-            id="hook/service"
-          />
-          <SidebarLink href="/docs/spec/hook/wait" active={active} text="wait" id="hook/wait" />
-        </SidebarLink>
-      </SidebarGroup>
-      <SidebarGroup title="Audit">
-        <SidebarLink href="/docs/spec/signal" active={active} text="Signal">
-          <SidebarLink href="/docs/spec/signal/sql" active={active} text="sql" id="signal/sql" />
-        </SidebarLink>
-      </SidebarGroup>
-    </>
+    <SidebarGroup>
+      <SidebarLink href="/docs/spec" active={active} text="Overview" />
+      <SidebarLink href="/docs/spec/effect" active={active} text="Effect" />
+      <SidebarLink
+        href="/docs/spec/channel"
+        active={active}
+        text="Channel"
+        covers={["Transport", "transport/", "Format", "format/", "Hook", "Run", "run/"]}
+      />
+      <SidebarLink href="/docs/spec/signal" active={active} text="Signal" covers={["signal/"]} />
+      <SidebarLink href="/docs/spec/scenario" active={active} text="Scenario" />
+      <SidebarLink href="/docs/spec/prototype" active={active} text="Prototype" />
+      <SidebarLink
+        href="/docs/spec/generator"
+        active={active}
+        text="Generator"
+        covers={["generator/", "Custom Generator"]}
+      />
+    </SidebarGroup>
   );
 }
 

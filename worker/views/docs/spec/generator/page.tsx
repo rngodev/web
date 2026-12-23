@@ -19,5 +19,5 @@ export function GeneratorTypePage({ name }: { name: string }) {
     );
   }
 
-  return <DocPage section="Spec" active={name} content={markdown} />;
+  return <DocPage section="Spec" active={`generator/${name}`} content={markdown} />;
 }

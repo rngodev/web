@@ -16,19 +16,19 @@ Every part of a spec has a place in this tree, and a page of its own. `<name>` i
 ```tree
 spec
 ├─ version, key, seed, start, end   [Parameters](#parameters)
+├─ scenarios.<name>                 [Scenario](/docs/spec/scenario)
 ├─ prototypes.<name>                [Prototype](/docs/spec/prototype)
 ├─ effects.<name>                   [Effect](/docs/spec/effect)
 │  └─ generator                     [Generator](/docs/spec/generator): [array](/docs/spec/generator/array) | [constant](/docs/spec/generator/constant) | [context](/docs/spec/generator/context) |
 │                                              [function](/docs/spec/generator/function) | [number](/docs/spec/generator/number) | [object](/docs/spec/generator/object) |
 │                                              [reference](/docs/spec/generator/reference) | [select](/docs/spec/generator/select) | [string](/docs/spec/generator/string)
-├─ generators.<name>                [Custom generator type](/docs/spec/generator#custom-types)
+├─ generators.<name>                [Custom Generator](/docs/spec/custom-generator)
 ├─ channels.<name>                  [Channel](/docs/spec/channel)
 │  ├─ transport                     [Transport](/docs/spec/transport): [exec](/docs/spec/transport/exec) | [stream](/docs/spec/transport/stream) | [batch](/docs/spec/transport/batch)
 │  ├─ format                        [Format](/docs/spec/format): [csv](/docs/spec/format/csv) | [sql](/docs/spec/format/sql) | [template](/docs/spec/format/template)
 │  └─ hooks.<name>                  [Hook](/docs/spec/hook)
-│     └─ run                        [Run](/docs/spec/hook#run-types): [command](/docs/spec/hook/command) | [service](/docs/spec/hook/service) | [wait](/docs/spec/hook/wait)
-├─ signals.<name>                   [Signal](/docs/spec/signal): [sql](/docs/spec/signal/sql)
-└─ scenarios.<name>                 [Scenario](/docs/spec/scenario)
+│     └─ run                        [Run](/docs/spec/run): [command](/docs/spec/run/command) | [service](/docs/spec/run/service) | [wait](/docs/spec/run/wait)
+└─ signals.<name>                   [Signal](/docs/spec/signal): [sql](/docs/spec/signal/sql)
 ```
 
 A generator can contain other generators (an `object`'s `properties`, an `array`'s `items`, and so on), so that branch nests as deep as the data does.
@@ -86,7 +86,7 @@ The spec component types that are represented as discriminated unions are:
 - [generator](/docs/spec/generator)
 - [transport](/docs/spec/transport)
 - [format](/docs/spec/format)
-- a hook's [run](/docs/spec/hook#run-types)
+- a hook's [run](/docs/spec/run)
 - [signal](/docs/spec/signal)
 
 You can see in the example above that each of these component types have a `type` parameter. In fact, the effect has a generator of type `object`, which has nested generators of types `number` and `string` - each has a different parameter schema.
@@ -157,7 +157,7 @@ Must be an object of named signals. See the [signal reference](/docs/spec/signal
 
 Custom generator types that may be used within an effect.
 
-Must be an object of named custom generator type. See the [custom generator types reference](/docs/spec/generator#custom-types) for how to define one.
+Must be an object of named custom generator type. See the [custom generator types reference](/docs/spec/custom-generator) for how to define one.
 
 ### `scenarios` — optional
 

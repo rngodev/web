@@ -133,7 +133,7 @@ although in many cases the signals themselves will be the source of truth.
 ## Generators
 
 You should avoid duplicating a [generator](/docs/spec/generator) across multiple effects. Instead, add a
-[custom generator type](/docs/spec/generator#custom-types) and reference it by name.
+[custom generator type](/docs/spec/custom-generator) and reference it by name.
 
 For example, if you add the following at `.rngo/generators/uuid.yml`:
 

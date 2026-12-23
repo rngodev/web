@@ -47,7 +47,7 @@ When the hook runs:
 
 ### `run` — required
 
-What the hook does: a `type`, plus that type's fields. See the [run types](#run-types).
+What the hook does: a `type`, plus that type's fields. See [Run](/docs/spec/run).
 
 ### `needs` — optional
 
@@ -67,14 +67,6 @@ rngo checks the hooks before running any. These are errors:
 - hooks that need each other in a cycle
 - a `setup` hook that needs a `teardown` hook
 - a `teardown` hook that runs a `service`
-
-## Run Types
-
-A hook's `run` is a [discriminated union](/docs/spec#discriminated-unions) of these types. Commands run in the same shell as [transport](/docs/spec/transport) commands, so they can use the variables in the local `.env`.
-
-- [command](/docs/spec/hook/command) - runs a shell command to completion
-- [service](/docs/spec/hook/service) - starts a long-running command that stays up until the eval ends
-- [wait](/docs/spec/hook/wait) - retries a check until it passes
 
 ## Hooks in Scenarios
 
