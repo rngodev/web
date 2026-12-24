@@ -1,24 +1,18 @@
 # wait
 
-Retries a check until it passes, or until its `timeout` runs out. The [hook](/docs/spec/channel/hook) fails if the timeout runs out first, and the error shows why the last check failed.
+Retries a shell `command` until it exits with code 0, or until its `timeout` runs out. The [hook](/docs/spec/channel/hook) fails if the timeout runs out first, and the error shows why the last try failed.
 
 Use it to wait for the subject, or for a [`service`](/docs/spec/channel/hook/run/service) that a hook started, to be ready.
 
 ## Parameters
 
-A `wait` has exactly one of `http` and `command`.
+### `command` — required
 
-### `http` — optional
-
-A URL that must answer a GET with a 2xx status. `$VAR` and `${VAR}` in it are read from the environment, including the local `.env`.
-
-### `command` — optional
-
-A shell command that must exit with code 0.
+The command to retry, run in a sub-shell. A try still running when the `timeout` runs out is stopped.
 
 ### `timeout` — optional
 
-How long to keep checking, e.g. `90s` or `2m`. Defaults to `30s`.
+How many seconds to keep trying. Defaults to `30`.
 
 ## Examples
 
@@ -31,7 +25,7 @@ app-ready:
   phase: setup
   run:
     type: wait
-    http: ${API_BASE_URL}/api/health
+    command: curl -fsS "$API_BASE_URL/api/health"
 ```
 
 ### PostgreSQL
@@ -55,8 +49,6 @@ app-ready:
   phase: setup
   run:
     type: wait
-    command: curl -fsS -o /dev/null "$API_BASE_URL/api/health"
-    timeout: 2m
+    command: curl -fsS "$API_BASE_URL/api/health"
+    timeout: 120
 ```
-
-A `command` check like this one lets you use any tool, such as `curl` with its own flags, where `http` isn't enough.
