@@ -1,87 +1,92 @@
 # Hook
 
-A **hook** is a command, service or check that the [proxy](/docs/concepts#proxy) runs for a [channel](/docs/spec/channel), either before the channel receives its first input or after it receives its last. Hooks live in the channel's `hooks` map, under names you choose:
+A **hook** runs a shell command or HTTP request during a specific phase of a [channel's](/docs/spec/channel) lifecycle.
 
 ```yaml
-channels:
-  browser:
-    transport:
-      type: exec
-    hooks:
-      lightpanda:
-        phase: setup
-        run:
-          type: service
-          command: lightpanda serve --host 127.0.0.1 --port 9222
-      lightpanda-ready:
-        phase: setup
-        needs: [lightpanda]
-        run:
-          type: wait
-          http: http://127.0.0.1:9222/json/version
-      app-ready:
-        phase: setup
-        run:
-          type: wait
-          http: ${API_BASE_URL}/api/health
+ready:
+  phase: setup
+  run:
+    type: await
+    http: ${APP_BASE_URL}/api/health
+cleanup:
+  phase: teardown
+  run:
+    type: command
+    http: node ./scripts/cleanup.js
 ```
 
-Here `lightpanda` and `app-ready` start together, and `lightpanda-ready` starts once `lightpanda` has. The first input is sent once all three have succeeded.
-
-A hook may, for example:
-
-- truncate a database
-- start an auxiliary service, e.g. a headless browser
-- check that the subject is ready
-
-A hook should not deploy or start the subject itself - this should be handled by a process outside of rngo.
+In this example, the channel waits for the `ready` hook before it accepts inputs. And it runs the `cleanup` hook once inputs are finished.
 
 ## Parameters
 
 ### `phase` — required
 
-When the hook runs:
+When the hook runs. May be either of:
 
-- `setup` hooks run before the channel receives its first input. If one fails, the eval stops before sending anything.
-- `teardown` hooks run once the eval ends, however it ends (finished, failed or stopped with ctrl-c). If one fails, a warning is logged.
+- `setup` - before the channel receives its first input. If one fails, the [proxy](/docs/concepts#proxy) will error out.
+- `teardown` - after the channel receives its last input. If one fails, a warning is logged.
+
+During `setup`, if a hook fails, all other `setup` hooks are stopped or cancelled.
+
+`teardown` hooks run before rngo stops the services started during `setup`.
 
 ### `run` — required
 
-What the hook does: a `type`, plus that type's fields. See [Run](/docs/spec/channel/hook/run).
+What the hook does. Must be one of:
+
+- [command](/docs/spec/channel/hook/run/command) - runs a shell command to completion
+- [service](/docs/spec/channel/hook/run/service) - starts a long-running command that stays up until the proxy is finished
+- [wait](/docs/spec/channel/hook/run/wait) - retries a check until it passes
 
 ### `needs` — optional
 
-The names of the channel's other hooks that must succeed before this one starts. A `teardown` hook can need `setup` hooks, but not the other way around.
+The names of other hooks that must succeed before this one starts.
 
-## Order
+Some important details:
 
-A hook starts as soon as every hook it `needs` has succeeded, so hooks that don't need each other run at the same time. The order hooks are written in doesn't matter.
+- a hook starts as soon as every hook it `needs` has succeeded
+- independent hooks may run at the same time
+- a `teardown` hook can need `setup` hooks, but not the other way around.
+- `needs` among channels may not be cyclical
+- a `teardown` hook may not run a `service`
 
-During setup, a hook that fails stops the hooks still running, and no more start. So does a service that exits.
+## Log
 
-Teardown hooks run before rngo stops the services that setup started, so they can still use them. A teardown hook is skipped, with a warning, if a hook it needs failed, or if it needs a setup hook that didn't succeed. The other teardown hooks still run.
+A hook's command's outputs are logged as ambient outputs of the channel. Each hook also writes `hook` metadata records to [the log](/docs/reference/log).
 
-rngo checks the hooks before running any. These are errors:
+## Examples
 
-- a `needs` that names a hook the channel doesn't have
-- hooks that need each other in a cycle
-- a `setup` hook that needs a `teardown` hook
-- a `teardown` hook that runs a `service`
+### Headless Browser
 
-## Hooks in Scenarios
-
-Because hooks are named, a [scenario](/docs/spec/scenario) can remove one with `null`, for example where something else has already prepared the system:
+Start a headless browser's CDP server and wait for it to be available.
 
 ```yaml
-# .rngo/scenarios/ci.yml
-channels:
-  db:
-    hooks:
-      truncate-db: null
+browser:
+  phase: setup
+  run:
+    type: service
+    command: sh ./scripts/headless-browser.sh --port 9222
+browser-ready:
+  phase: setup
+  needs: [browser]
+  run:
+    type: wait
+    command: sh ./scripts/headless-browser.sh --check
 ```
 
-A scenario can also replace or add a hook, or clear all of a channel's hooks with `hooks: null`. Removing a hook that another hook `needs` is an error, so remove both.
+### Prepare and Cleanup
 
-## Hooks in the Log
+Truncate the DB before inputs, and remove logs after.
 
-Each line a hook's command prints is logged as an [output](/docs/spec/channel#output) of its channel, with no `input_id`: stdout at `info` and stderr at `warning`. Each hook also writes a `hook` metadata row naming it, with its start and end times and its exit status, whether its check passed, or that it was skipped. See [the log reference](/docs/reference/log) for the details.
+```yaml
+truncate-db:
+  phase: setup
+  run:
+    type: command
+    command: ./scripts/truncate-db.sh
+remove-logs:
+  phase: teardown
+  run:
+    type: command
+    http: rm ./logs/*.jsonl
+```

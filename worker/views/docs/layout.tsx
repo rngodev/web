@@ -309,8 +309,8 @@ function PlatformSidebar({ active }: { active: string }) {
 }
 
 function SpecSidebar({ active }: { active: string }) {
-  // Only the spec's top-level parts are listed. Their nested parts and union members have pages
-  // linked from them, and highlight the entry they sit under.
+  // The spec's top-level parts, each with the parts nested under it. Deeper pages and union
+  // members have pages linked from these, and highlight the entry they sit under.
   return (
     <SidebarGroup>
       <SidebarLink href="/docs/spec" active={active} text="Overview" />
@@ -318,14 +318,35 @@ function SpecSidebar({ active }: { active: string }) {
         href="/docs/spec/effect"
         active={active}
         text="Effect"
-        covers={["Generator", "generator/", "Custom Generator"]}
-      />
-      <SidebarLink
-        href="/docs/spec/channel"
-        active={active}
-        text="Channel"
-        covers={["Transport", "transport/", "Format", "format/", "Hook", "Run", "run/"]}
-      />
+        covers={["Custom Generator"]}
+      >
+        <SidebarLink
+          href="/docs/spec/effect/generator"
+          active={active}
+          text="Generator"
+          covers={["generator/"]}
+        />
+      </SidebarLink>
+      <SidebarLink href="/docs/spec/channel" active={active} text="Channel">
+        <SidebarLink
+          href="/docs/spec/channel/transport"
+          active={active}
+          text="Transport"
+          covers={["transport/"]}
+        />
+        <SidebarLink
+          href="/docs/spec/channel/format"
+          active={active}
+          text="Format"
+          covers={["format/"]}
+        />
+        <SidebarLink
+          href="/docs/spec/channel/hook"
+          active={active}
+          text="Hook"
+          covers={["Run", "run/"]}
+        />
+      </SidebarLink>
       <SidebarLink href="/docs/spec/signal" active={active} text="Signal" covers={["signal/"]} />
       <SidebarLink href="/docs/spec/scenario" active={active} text="Scenario" />
       <SidebarLink href="/docs/spec/prototype" active={active} text="Prototype" />
