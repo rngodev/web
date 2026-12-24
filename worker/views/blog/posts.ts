@@ -16,6 +16,14 @@ export interface PostMeta {
 
 export const posts: PostMeta[] = [
   {
+    slug: "channel-hooks",
+    title: "Channel Hooks",
+    excerpt: "Set up and tear down what an eval needs, right in the spec.",
+    date: "2026-12-24",
+    type: "release-notes",
+    releases: [{ repo: "rngo", version: "0.43.0" }],
+  },
+  {
     slug: "3-2-1-takeoff",
     title: "3,2,1 Takeoff",
     excerpt:
