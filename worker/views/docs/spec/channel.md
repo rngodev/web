@@ -82,10 +82,10 @@ browser:
       needs: [lightpanda]
       run:
         type: wait
-        http: http://127.0.0.1:9222/json/version
+        command: curl -fsS http://127.0.0.1:9222/json/version
     app-ready:
       phase: setup
       run:
         type: wait
-        http: ${APP_BASE_URL}/api/health
+        command: curl -fsS "$APP_BASE_URL/api/health"
 ```

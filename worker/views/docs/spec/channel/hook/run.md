@@ -22,4 +22,4 @@ A run is represented as a [discriminated union](/docs/spec#discriminated-unions)
 
 - [command](/docs/spec/channel/hook/run/command) - runs a shell command to completion
 - [service](/docs/spec/channel/hook/run/service) - starts a long-running command that stays up until the eval ends
-- [wait](/docs/spec/channel/hook/run/wait) - retries a check until it passes
+- [wait](/docs/spec/channel/hook/run/wait) - retries a shell command until it passes

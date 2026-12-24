@@ -31,7 +31,7 @@ lightpanda-ready:
   needs: [lightpanda]
   run:
     type: wait
-    http: http://127.0.0.1:9222/json/version
+    command: curl -fsS http://127.0.0.1:9222/json/version
 ```
 
 ### Mock API
