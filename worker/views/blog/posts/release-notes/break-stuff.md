@@ -10,7 +10,7 @@ The command flags are unchanged. See the [`rngo eval` reference](/docs/cli/eval)
 
 Originally, an [effect](/docs/spec/effect) described its inputs using [JSON Schema](https://json-schema.org), but I eventually realized that this just wasn't expressive enough for some (most?) systems.
 
-I ended up adding new types that really weren't describing a schema, but were very useful in describing realistic inputs (e.g. [reference](/docs/spec/generator/reference), [function](/docs/spec/generator/function), [context](/docs/spec/generator/context), etc).
+I ended up adding new types that really weren't describing a schema, but were very useful in describing realistic inputs (e.g. [reference](/docs/spec/effect/generator/reference), [function](/docs/spec/effect/generator/function), [context](/docs/spec/effect/generator/context), etc).
 
 So, to avoid confusion, I renamed the concept to **generator**, which makes a lot more sense (although I still aim for specs to be a superset of JSON Schema).
 

@@ -46,7 +46,7 @@ prototypes:
 
 ## Channels
 
-The `db` channel is a [`batch` channel](/docs/spec/transport/batch), which means we buffer before uploading to Neon to efficiently load the large number of inputs these effects generate.
+The `db` channel is a [`batch` channel](/docs/spec/channel/transport/batch), which means we buffer before uploading to Neon to efficiently load the large number of inputs these effects generate.
 
 ```yaml
 type: batch
@@ -56,7 +56,7 @@ format:
   type: csv
 ```
 
-The `browser` channel is an [`exec` channel](/docs/spec/transport/exec), which executes the command built by the template on each input.
+The `browser` channel is an [`exec` channel](/docs/spec/channel/transport/exec), which executes the command built by the template on each input.
 
 ```yaml
 format:
@@ -147,7 +147,7 @@ generator:
       effect: takes.create
 ```
 
-You can see how it constructs steps that will be sent along to Lightpanda. It's also worth noting that it [references](/docs/spec/generator/reference) takes that were created during backfill.
+You can see how it constructs steps that will be sent along to Lightpanda. It's also worth noting that it [references](/docs/spec/effect/generator/reference) takes that were created during backfill.
 
 ## Signals
 

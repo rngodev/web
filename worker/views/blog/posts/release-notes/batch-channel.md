@@ -2,7 +2,7 @@ This week in [rngo 0.42.0](https://github.com/rngodev/rngo/releases/tag/0.42.0) 
 
 ## The Problem
 
-Until now, the usual way to load a database was a [`stream`](/docs/spec/transport/stream) channel that pipes individual SQL inserts into `psql`:
+Until now, the usual way to load a database was a [`stream`](/docs/spec/channel/transport/stream) channel that pipes individual SQL inserts into `psql`:
 
 ```yaml
 type: stream
@@ -15,7 +15,7 @@ That works, but each statement is its own round trip and its own commit. So, if 
 
 ## `batch` Channel
 
-The new [`batch`](/docs/spec/transport/batch) channel appends inputs to temporary files in the eval directory, then delivers it via the specified `command`:
+The new [`batch`](/docs/spec/channel/transport/batch) channel appends inputs to temporary files in the eval directory, then delivers it via the specified `command`:
 
 ```yaml
 type: batch
@@ -35,7 +35,7 @@ In this example, the `psql` command runs once every 5000 inputs. It references t
 
 Batching statements helps a lot, but an `INSERT` per row is still slow compared to bulk loaders like Postgres `COPY`. These expect one CSV file per table, so I also added:
 
-- a [`csv`](/docs/spec/format/csv) format, which writes an input's data as a singloe CSV row
+- a [`csv`](/docs/spec/channel/format/csv) format, which writes an input's data as a singloe CSV row
 - a `split: effect` option on `batch`, which writes one batch file per effect
 
 Together, these let you load data with `\copy`:
@@ -56,7 +56,7 @@ format:
 
 So, inputs are batched into effect-specific temporary batch files. Once 5000 inputs are batched, `command` is called for each effect, with the table name and columns made available via `$RNGO_BATCH_TABLE_QUOTED` and `$RNGO_BATCH_COLUMNS_QUOTED` respectively, and this time batch file content comes via stdin.
 
-The commands are run in an order based on each effect's [`reference`](/docs/spec/generator/reference) generators and triggers so foreign keys hold.
+The commands are run in an order based on each effect's [`reference`](/docs/spec/effect/generator/reference) generators and triggers so foreign keys hold.
 
 ## Batch Logs
 
@@ -75,4 +75,4 @@ batches-loaded:
 - on Windows, `rngo eval` no longer needs administrator rights or Developer Mode to update `.rngo/evals/last`
 - for Rust users, `Channel::finish` and `Proxy::finish` now return a `Result`, and there's a new `Channel::flush` hook for custom channels that hold inputs back
 
-See the [batch channel reference](/docs/spec/transport/batch) and the [CHANGELOG](https://github.com/rngodev/rngo/blob/main/CHANGELOG.md) for all the details.
+See the [batch channel reference](/docs/spec/channel/transport/batch) and the [CHANGELOG](https://github.com/rngodev/rngo/blob/main/CHANGELOG.md) for all the details.

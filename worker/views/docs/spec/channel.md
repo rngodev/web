@@ -1,145 +1,91 @@
 # Channel
 
-**Channels** are how the [proxy](/docs/concepts#proxy) sends inputs to and receives outputs from interfaces in the [subject system](/docs/concepts#subject). For example:
+**Channels** are how the [proxy](/docs/concepts#proxy) delivers inputs to and captures outputs from the [subject](/docs/concepts#subject).
 
 ```yaml
-channels:
-  db:
-    transport:
-      type: stream
-      command: psql -q $DATABASE_URL
-    format:
-      type: sql
-  api:
-    transport:
-      type: exec
-    format:
-      type: template
-      template: curl -sS -X {{data.method}} $API_BASE_URL{{{data.path}}}
-  log:
-    transport:
-      type: stream
-      command: tail -F logs/app.log
+transport:
+  type: stream
+  command: psql -q $DATABASE_URL
+format:
+  type: sql
+hooks:
+  truncate-db:
+    phase: setup
+    run:
+      type: command
+      command: ./scripts/truncate-db.sh
 ```
 
-## Output
+In this example, the channel first truncates the DB via a `setup` hook and then, for each input, it formats it as SQL and streams it into a `psql` process.
 
-A channel _may_ produce outputs, which could be either:
-
-- **interactive**, or explicitly caused by one input, e.g. a response to an HTTP request
-- **ambient**, or having ambiguous causality, e.g. an application log line
-
-In either case, every output is added to the log and may be included in a [signal](/docs/spec/signal).
-
-Interactive outputs always include an `input_id` foreign key to the input that caused it. Currently, these will only come from channels with an `exec` transport.
-
-Ambient outputs come from `stream` and `batch` transports, and from a channel's [setup](#setup). They may come from channels that take inputs, or from read-only channels.
-
-## Fields
+## Parameters
 
 ### `transport` — required
 
-How the channel delivers inputs: a `type`, such as `exec`, `stream` or `batch`, plus that type's own fields. See the [transport reference](/docs/spec/transport).
+The [transport](/docs/spec/channel/transport) used to deliver inputs and capture outputs.
 
 ### `format` — optional
 
-Defines how it will transform an input prior to sending it to the system. If no format is specified, the input's JSON-encoded data will be sent.
+The [format](/docs/spec/channel/format) used to transform each input prior to sending it to the [transport](/docs/spec/channel/transport).
 
-See the [format reference](/docs/spec/format) for the supported types.
+If no format is specified, the input's JSON representation will be sent.
 
-### `services`, `before`, `ready` and `after` — optional
+### `hooks` — optional
 
-Commands that [`rngo eval`](/docs/cli/eval) runs to prepare what the channel talks to before the eval sends it anything, and to clean up afterwards. See [Setup](#setup).
+A map of [hooks](/docs/spec/channel/hook) to run before the channel receives its first input, or after it receives its last.
 
-## Setup
+## Output
 
-A channel's `setup` defines how to prepare it to receive inputs, and clean up after it's finished. The setup is not responsible for deploying the system - this should be done via a separate process - but may do any of the following:
+A channel _may_ produce outputs which will be added to [the log](/docs/reference/log) and may be included in a [signal](/docs/spec/signal).
 
-- check that the system is ready
-- truncate a database
-- start an auxiliary service, e.g. a headless browser
+**Interactive** outputs always include an `input_id` foreign key to the input that caused it. Currently, these will only come from channels with an `exec` transport.
 
-Here are some examples:
+**Ambient** outputs come from `stream` and `batch` transports, and from a channel's [hooks](/docs/spec/channel/hook). They may come from channels that take inputs, or from read-only channels.
+
+## Examples
+
+### Postgres Batches
+
+Upload inputs to Postgres in batches.
 
 ```yaml
-channels:
-  db:
-    transport:
-      type: batch
-      split: effect
-      command: psql -X -v ON_ERROR_STOP=1 "$DATABASE_URL" -c "\copy $RNGO_BATCH_TABLE ($RNGO_BATCH_COLUMNS) FROM pstdin WITH (FORMAT csv)"
-    format:
-      type: csv
-    before:
-      - psql -X -q -v ON_ERROR_STOP=1 "$DATABASE_URL" -c 'TRUNCATE posts, authors RESTART IDENTITY CASCADE'
-  browser:
-    transport:
-      type: exec
-    format:
-      type: template
-      template: |
-        node scripts/browse.mjs <<'RNGO_ACTION'
-        {{json data}}
-        RNGO_ACTION
-    services:
-      lightpanda:
-        command: lightpanda serve --host 127.0.0.1 --port 9222
-        ready:
-          http: http://127.0.0.1:9222/json/version
-    ready:
-      http: ${API_BASE_URL}/api/health
+transport:
+  type: batch
+  split: effect
+  command: psql -X -v ON_ERROR_STOP=1 "$DATABASE_URL" -c "\copy $RNGO_BATCH_TABLE ($RNGO_BATCH_COLUMNS) FROM pstdin WITH (FORMAT csv)"
+format:
+  type: csv
 ```
 
-A channel's setup runs only when the eval sends inputs to it: when an effect names the channel, or its [prototype](/docs/spec/prototype) does. Channels are set up one at a time, in order of their keys, and each runs in this order:
+### Headless Browser
 
-1. its `services` start, each waited on until its `ready` check passes
-2. its `before` steps run, in order, each to completion
-3. its `ready` check must pass
+Starts a [Lightpanda](https://lightpanda.io) server and waits for it to start, along with the application. Then drives the browser over CDP for each event.
 
-Only then does the eval send its first input. Once the eval ends, however it ends (finished, failed or stopped with ctrl-c), rngo stops the services it started, last started first, then runs every channel's `after` steps.
-
-Setup commands run in the same shell as [`exec`](/docs/spec/transport/exec), [`stream`](/docs/spec/transport/stream) and [`batch`](/docs/spec/transport/batch) transport commands, so they can use the variables in the local `.env`.
-
-### `services` — optional
-
-Specifies processes that the channel depends on. Each has:
-
-- `command` — the shell command that runs it
-- `ready` — a [readiness check](#readiness-checks) that must pass before the service counts as started
-
-The proxy will manage these services - it will only be ready to accept inputs once all are ready, and will emit an error to the log if one goes down.
-
-### `before` — optional
-
-Shell commands to run prior to the proxy accepting inputs. Will be run in order, only after `services` are ready. If any fail, the proxy will exit.
-
-### `ready` — optional
-
-A readiness check that must succeed, otherwise the proxy will exit.
-
-The check is an object, and has the following fields:
-
-- `http` — a URL that must answer a GET with a 2xx status. `$VAR` and `${VAR}` in it are read from the environment, including the local `.env`.
-- `command` — a shell command that must exit with code 0
-- `timeout` — how long to keep checking, e.g. `90s` or `2m`. Defaults to `30s`.
-
-### `after` — optional
-
-Shell commands to run prior to the proxy shutting down. Will be run in order - any failures will be logged as a warning.
-
-A [scenario](/docs/spec/scenario) can change or remove a channel's setup, e.g. with `before: []` where something else has already prepared the system.
-
-## Readiness Checks
-
-A readiness check is retried until it passes, or until its `timeout` runs out. It has exactly one of:
-
-- `http` — a URL that must answer a GET with a 2xx status. `$VAR` and `${VAR}` in it are read from the environment, including the local `.env`.
-- `command` — a shell command that must exit with code 0
-
-And optionally:
-
-- `timeout` — how long to keep checking, e.g. `90s` or `2m`. Defaults to `30s`.
-
-## Setup in the Log
-
-Each line a setup command prints is logged as an [output](#output) of its channel, with no `input_id`, and each command writes a `setup` metadata row with its start and end times and exit status. See [the log reference](/docs/reference/log) for the details.
+```yaml
+browser:
+  transport:
+    type: exec
+  format:
+    type: template
+    template: |
+      node scripts/cdp.mjs <<'RNGO_ACTION'
+      {{json data}}
+      RNGO_ACTION
+  hooks:
+    lightpanda:
+      phase: setup
+      run:
+        type: service
+        command: lightpanda serve --host 127.0.0.1 --port 9222
+    lightpanda-ready:
+      phase: setup
+      needs: [lightpanda]
+      run:
+        type: wait
+        http: http://127.0.0.1:9222/json/version
+    app-ready:
+      phase: setup
+      run:
+        type: wait
+        http: ${APP_BASE_URL}/api/health
+```

@@ -36,6 +36,33 @@ export function H3({ children }: { children: any }) {
   return <h3 class="text-base font-medium tracking-tight mt-8 mb-2">{children}</h3>;
 }
 
+export function Breadcrumbs({
+  trail,
+  current,
+}: {
+  trail: { href: string; text: string }[];
+  current: string;
+}) {
+  return (
+    <nav aria-label="Breadcrumb" class="mb-3 text-xs text-stone-900/50 dark:text-stone-200/50">
+      <ol class="flex flex-wrap items-center gap-x-1.5">
+        {trail.map((crumb) => (
+          <li class="flex items-center gap-x-1.5">
+            <a
+              href={crumb.href}
+              class="transition-colors hover:text-amber-700 dark:hover:text-amber-400"
+            >
+              {crumb.text}
+            </a>
+            <span aria-hidden="true">›</span>
+          </li>
+        ))}
+        <li aria-current="page">{current}</li>
+      </ol>
+    </nav>
+  );
+}
+
 export function P({ children }: { children: any }) {
   return (
     <p class="text-sm leading-relaxed text-stone-900/70 dark:text-stone-200/70 mb-4">{children}</p>
@@ -54,6 +81,51 @@ export function CodeBlock({ children }: { children: string }) {
   return (
     <pre class="bg-stone-900 dark:bg-stone-800 text-stone-200 text-xs leading-relaxed p-5 overflow-x-auto mb-6 rounded-sm border border-stone-900/10 dark:border-stone-200/10">
       <code>{children}</code>
+    </pre>
+  );
+}
+
+const TREE_LINK = /\[([^\]]+)\]\(([^)]+)\)/g;
+const TREE_GLYPHS = /([│├└─]+)/;
+
+/** Plain tree text, with its box-drawing glyphs dimmed. */
+function treeText(text: string) {
+  return text
+    .split(TREE_GLYPHS)
+    .map((part, i) => (i % 2 === 1 ? <span class="text-stone-600">{part}</span> : part));
+}
+
+/**
+ * A code block of plain text, such as a box-drawing tree, whose markdown links (`[text](href)`)
+ * render as links, so the source still reads as plain text.
+ */
+export function TreeBlock({ children }: { children: string }) {
+  const lines = children.split("\n").map((line, i) => {
+    const parts: any[] = [];
+    let last = 0;
+    for (const match of line.matchAll(TREE_LINK)) {
+      parts.push(treeText(line.slice(last, match.index)));
+      parts.push(
+        <a
+          href={match[2]}
+          class="text-amber-400 underline decoration-amber-400/30 underline-offset-2 transition-colors hover:decoration-amber-400"
+        >
+          {match[1]}
+        </a>,
+      );
+      last = match.index + match[0].length;
+    }
+    parts.push(treeText(line.slice(last)));
+    return (
+      <span key={i}>
+        {parts}
+        {"\n"}
+      </span>
+    );
+  });
+  return (
+    <pre class="bg-stone-900 dark:bg-stone-800 text-stone-200 text-xs leading-relaxed p-5 overflow-x-auto mb-6 rounded-sm border border-stone-900/10 dark:border-stone-200/10">
+      <code>{lines}</code>
     </pre>
   );
 }
@@ -174,9 +246,20 @@ function SidebarGroup(props: PropsWithChildren<{ title?: string }>) {
 }
 
 function SidebarLink(
-  props: PropsWithChildren<{ href: string; active: string; text: string; id?: string }>,
+  props: PropsWithChildren<{
+    href: string;
+    active: string;
+    text: string;
+    id?: string;
+    // Other pages this entry stands for: an id, or a prefix ending in "/" such as "transport/".
+    covers?: string[];
+  }>,
 ) {
-  const isActive = props.active === (props.id ?? props.text);
+  const isActive =
+    props.active === (props.id ?? props.text) ||
+    (props.covers ?? []).some((c) =>
+      c.endsWith("/") ? props.active.startsWith(c) : props.active === c,
+    );
   return (
     <li>
       <a
@@ -226,57 +309,47 @@ function PlatformSidebar({ active }: { active: string }) {
 }
 
 function SpecSidebar({ active }: { active: string }) {
+  // The spec's top-level parts, each with the parts nested under it. Deeper pages and union
+  // members have pages linked from these, and highlight the entry they sit under.
   return (
     <SidebarGroup>
       <SidebarLink href="/docs/spec" active={active} text="Overview" />
-      <SidebarLink href="/docs/spec/effect" active={active} text="Effect" />
-      <SidebarLink href="/docs/spec/prototype" active={active} text="Prototype" />
-      <SidebarLink href="/docs/spec/generator" active={active} text="Generator">
-        <SidebarLink href="/docs/spec/generator/array" active={active} text="array" />
-        <SidebarLink href="/docs/spec/generator/constant" active={active} text="constant" />
-        <SidebarLink href="/docs/spec/generator/context" active={active} text="context" />
-        <SidebarLink href="/docs/spec/generator/function" active={active} text="function" />
-        <SidebarLink href="/docs/spec/generator/number" active={active} text="number" />
-        <SidebarLink href="/docs/spec/generator/object" active={active} text="object" />
-        <SidebarLink href="/docs/spec/generator/reference" active={active} text="reference" />
-        <SidebarLink href="/docs/spec/generator/select" active={active} text="select" />
-        <SidebarLink href="/docs/spec/generator/string" active={active} text="string" />
-      </SidebarLink>
-      <SidebarLink href="/docs/spec/channel" active={active} text="Channel" />
-      <SidebarLink href="/docs/spec/transport" active={active} text="Transport">
+      <SidebarLink
+        href="/docs/spec/effect"
+        active={active}
+        text="Effect"
+        covers={["Custom Generator"]}
+      >
         <SidebarLink
-          href="/docs/spec/transport/exec"
+          href="/docs/spec/effect/generator"
           active={active}
-          text="exec"
-          id="transport/exec"
-        />
-        <SidebarLink
-          href="/docs/spec/transport/stream"
-          active={active}
-          text="stream"
-          id="transport/stream"
-        />
-        <SidebarLink
-          href="/docs/spec/transport/batch"
-          active={active}
-          text="batch"
-          id="transport/batch"
+          text="Generator"
+          covers={["generator/"]}
         />
       </SidebarLink>
-      <SidebarLink href="/docs/spec/format" active={active} text="Format">
-        <SidebarLink href="/docs/spec/format/csv" active={active} text="csv" id="format/csv" />
-        <SidebarLink href="/docs/spec/format/sql" active={active} text="sql" id="format/sql" />
+      <SidebarLink href="/docs/spec/channel" active={active} text="Channel">
         <SidebarLink
-          href="/docs/spec/format/template"
+          href="/docs/spec/channel/transport"
           active={active}
-          text="template"
-          id="format/template"
+          text="Transport"
+          covers={["transport/"]}
+        />
+        <SidebarLink
+          href="/docs/spec/channel/format"
+          active={active}
+          text="Format"
+          covers={["format/"]}
+        />
+        <SidebarLink
+          href="/docs/spec/channel/hook"
+          active={active}
+          text="Hook"
+          covers={["Run", "run/"]}
         />
       </SidebarLink>
-      <SidebarLink href="/docs/spec/signal" active={active} text="Signal">
-        <SidebarLink href="/docs/spec/signal/sql" active={active} text="sql" id="signal/sql" />
-      </SidebarLink>
+      <SidebarLink href="/docs/spec/signal" active={active} text="Signal" covers={["signal/"]} />
       <SidebarLink href="/docs/spec/scenario" active={active} text="Scenario" />
+      <SidebarLink href="/docs/spec/prototype" active={active} text="Prototype" />
     </SidebarGroup>
   );
 }

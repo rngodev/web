@@ -4,8 +4,8 @@ import { describeMarkdown } from "./components/seo";
 import Home from "./views/home";
 import NotFound from "./views/not-found";
 import Blog from "./views/blog";
-import { DocPage } from "./views/docs/page";
-import { generatorTypeMarkdown, GeneratorTypePage } from "./views/docs/spec/generator/page";
+import { DocPage, type Breadcrumb } from "./views/docs/page";
+import { generatorTypeMarkdown, GeneratorTypePage } from "./views/docs/spec/effect/generator/page";
 import { PostPage } from "./views/blog/page";
 import { posts } from "./views/blog/posts";
 
@@ -27,13 +27,13 @@ import aBetterRunLog from "./views/blog/posts/release-notes/a-better-run-log.md?
 import threeTwoOneTakeoffPost from "./views/blog/posts/takeoff/3-2-1-takeoff.md?raw";
 
 import platformOverview from "./views/docs/platform/overview.md?raw";
-import format from "./views/docs/spec/format.md?raw";
-import formatSql from "./views/docs/spec/format/sql.md?raw";
-import formatCsv from "./views/docs/spec/format/csv.md?raw";
-import formatTemplate from "./views/docs/spec/format/template.md?raw";
-import transportExec from "./views/docs/spec/transport/exec.md?raw";
-import transportStream from "./views/docs/spec/transport/stream.md?raw";
-import transportBatch from "./views/docs/spec/transport/batch.md?raw";
+import format from "./views/docs/spec/channel/format.md?raw";
+import formatSql from "./views/docs/spec/channel/format/sql.md?raw";
+import formatCsv from "./views/docs/spec/channel/format/csv.md?raw";
+import formatTemplate from "./views/docs/spec/channel/format/template.md?raw";
+import transportExec from "./views/docs/spec/channel/transport/exec.md?raw";
+import transportStream from "./views/docs/spec/channel/transport/stream.md?raw";
+import transportBatch from "./views/docs/spec/channel/transport/batch.md?raw";
 import signalSql from "./views/docs/spec/signal/sql.md?raw";
 import schemaOverview from "./views/docs/spec/overview.md?raw";
 import cliOverview from "./views/docs/cli/overview.md?raw";
@@ -41,12 +41,18 @@ import quickStart from "./views/docs/platform/quick-start.md?raw";
 import initializeYourProject from "./views/docs/platform/guides/initialize-your-project.md?raw";
 import writeTheSpec from "./views/docs/platform/guides/write-the-spec.md?raw";
 import channel from "./views/docs/spec/channel.md?raw";
-import transport from "./views/docs/spec/transport.md?raw";
+import hook from "./views/docs/spec/channel/hook.md?raw";
+import run from "./views/docs/spec/channel/hook/run.md?raw";
+import runCommand from "./views/docs/spec/channel/hook/run/command.md?raw";
+import runService from "./views/docs/spec/channel/hook/run/service.md?raw";
+import runWait from "./views/docs/spec/channel/hook/run/wait.md?raw";
+import customGenerator from "./views/docs/spec/custom-generator.md?raw";
+import transport from "./views/docs/spec/channel/transport.md?raw";
 import effect from "./views/docs/spec/effect.md?raw";
 import signal from "./views/docs/spec/signal.md?raw";
 import prototype from "./views/docs/spec/prototype.md?raw";
 import scenario from "./views/docs/spec/scenario.md?raw";
-import generator from "./views/docs/spec/generator.md?raw";
+import generator from "./views/docs/spec/effect/generator.md?raw";
 import concepts from "./views/docs/platform/concepts.md?raw";
 import log from "./views/docs/platform/reference/log.md?raw";
 import expressions from "./views/docs/platform/reference/expressions.md?raw";
@@ -214,12 +220,31 @@ function docsSeo(url: URL, section: string, active: string, content: string) {
     description: describeMarkdown(content) || "rngo documentation",
   };
 }
+// The pages above a docs page, from the section down, e.g. Spec › Channel for
+// "/docs/spec/channel/transport". A prefix with no page of its own is left out.
+function docsBreadcrumbs(path: string): Breadcrumb[] {
+  const parts = path.split("/").slice(2, -1);
+  return parts.flatMap((_, i) => {
+    const href = `/docs/${parts.slice(0, i + 1).join("/")}`;
+    const content = docsMarkdown[href];
+    const title = content && /^# (.+)$/m.exec(content)?.[1].replaceAll("`", "");
+    return title ? [{ href, text: title }] : [];
+  });
+}
 function docsPage(path: string, section: string, active: string, content: string) {
   docsMarkdown[path] = content;
   app.get(path, (c) =>
-    c.render(<DocPage section={section} active={active} content={content} />, {
-      seo: docsSeo(new URL(c.req.url), section, active, content),
-    }),
+    c.render(
+      <DocPage
+        section={section}
+        active={active}
+        content={content}
+        breadcrumbs={docsBreadcrumbs(path)}
+      />,
+      {
+        seo: docsSeo(new URL(c.req.url), section, active, content),
+      },
+    ),
   );
 }
 
@@ -236,32 +261,38 @@ docsPage("/docs/concepts", "Platform", "Concepts", concepts);
 docsPage("/docs/reference/log", "Platform", "Log", log);
 docsPage("/docs/reference/expressions", "Platform", "Expressions", expressions);
 docsPage("/docs/spec/channel", "Spec", "Channel", channel);
+docsPage("/docs/spec/channel/hook", "Spec", "Hook", hook);
+docsPage("/docs/spec/channel/hook/run", "Spec", "Run", run);
+docsPage("/docs/spec/channel/hook/run/command", "Spec", "run/command", runCommand);
+docsPage("/docs/spec/channel/hook/run/service", "Spec", "run/service", runService);
+docsPage("/docs/spec/channel/hook/run/wait", "Spec", "run/wait", runWait);
+docsPage("/docs/spec/custom-generator", "Spec", "Custom Generator", customGenerator);
 docsPage("/docs/spec/effect", "Spec", "Effect", effect);
 docsPage("/docs/spec/prototype", "Spec", "Prototype", prototype);
 docsPage("/docs/spec/signal", "Spec", "Signal", signal);
 docsPage("/docs/spec/scenario", "Spec", "Scenario", scenario);
-docsPage("/docs/spec/generator", "Spec", "Generator", generator);
+docsPage("/docs/spec/effect/generator", "Spec", "Generator", generator);
 docsPage("/docs/spec", "Spec", "Overview", schemaOverview);
-docsPage("/docs/spec/transport", "Spec", "Transport", transport);
-docsPage("/docs/spec/format", "Spec", "Format", format);
-docsPage("/docs/spec/format/csv", "Spec", "format/csv", formatCsv);
-docsPage("/docs/spec/format/sql", "Spec", "format/sql", formatSql);
-docsPage("/docs/spec/format/template", "Spec", "format/template", formatTemplate);
-docsPage("/docs/spec/transport/exec", "Spec", "transport/exec", transportExec);
-docsPage("/docs/spec/transport/stream", "Spec", "transport/stream", transportStream);
-docsPage("/docs/spec/transport/batch", "Spec", "transport/batch", transportBatch);
+docsPage("/docs/spec/channel/transport", "Spec", "Transport", transport);
+docsPage("/docs/spec/channel/format", "Spec", "Format", format);
+docsPage("/docs/spec/channel/format/csv", "Spec", "format/csv", formatCsv);
+docsPage("/docs/spec/channel/format/sql", "Spec", "format/sql", formatSql);
+docsPage("/docs/spec/channel/format/template", "Spec", "format/template", formatTemplate);
+docsPage("/docs/spec/channel/transport/exec", "Spec", "transport/exec", transportExec);
+docsPage("/docs/spec/channel/transport/stream", "Spec", "transport/stream", transportStream);
+docsPage("/docs/spec/channel/transport/batch", "Spec", "transport/batch", transportBatch);
 docsPage("/docs/spec/signal/sql", "Spec", "signal/sql", signalSql);
 docsPage("/docs/cli", "CLI", "Overview", cliOverview);
 docsPage("/docs/cli/init", "CLI", "init", cliInit);
 docsPage("/docs/cli/eval", "CLI", "eval", cliEval);
 docsPage("/docs/cli/skills/install", "CLI", "skills install", cliSkillsInstall);
 
-// Generator types are auto-discovered from worker/views/docs/spec/generator/*.md,
+// Generator types are auto-discovered from worker/views/docs/spec/effect/generator/*.md,
 // so a new generator type file needs no changes here.
 for (const [name, content] of Object.entries(generatorTypeMarkdown)) {
-  docsMarkdown[`/docs/spec/generator/${name}`] = content;
-  app.get(`/docs/spec/generator/${name}`, (c) =>
-    c.render(<GeneratorTypePage name={name} />, {
+  docsMarkdown[`/docs/spec/effect/generator/${name}`] = content;
+  app.get(`/docs/spec/effect/generator/${name}`, (c) =>
+    c.render(<GeneratorTypePage name={name} breadcrumbs={docsBreadcrumbs(c.req.path)} />, {
       seo: docsSeo(new URL(c.req.url), "Spec", name, content),
     }),
   );
@@ -271,14 +302,21 @@ for (const [name, content] of Object.entries(generatorTypeMarkdown)) {
 const movedDocs: Record<string, string> = {
   "/docs/cli/run": "/docs/cli/eval",
   "/docs/schema": "/docs/spec",
-  "/docs/spec/schema": "/docs/spec/generator",
+  "/docs/spec/schema": "/docs/spec/effect/generator",
   "/docs/components": "/docs/spec",
   "/docs/concepts/effect": "/docs/spec/effect",
   "/docs/concepts/channel": "/docs/spec/channel",
   "/docs/concepts/signal": "/docs/spec/signal",
-  "/docs/concepts/schema": "/docs/spec/generator",
+  "/docs/concepts/schema": "/docs/spec/effect/generator",
   "/docs/concepts/expressions": "/docs/reference/expressions",
   "/docs/spec/expressions": "/docs/reference/expressions",
+  "/docs/spec/transport": "/docs/spec/channel/transport",
+  "/docs/spec/format": "/docs/spec/channel/format",
+  "/docs/spec/generator": "/docs/spec/effect/generator",
+  // Channel types became transport types.
+  "/docs/spec/channel/exec": "/docs/spec/channel/transport/exec",
+  "/docs/spec/channel/stream": "/docs/spec/channel/transport/stream",
+  "/docs/spec/channel/batch": "/docs/spec/channel/transport/batch",
   "/docs/concepts/spec": "/docs/spec",
   "/docs/concepts/log": "/docs/reference/log",
   "/docs/concepts/simulation": "/docs/concepts#simulation",
@@ -292,14 +330,16 @@ for (const [from, to] of Object.entries(movedDocs)) {
 
 // Old component URLs (including .md) permanently redirect under "/docs/spec", e.g.
 // "/docs/schema/primitive/array", "/docs/schema/array" and "/docs/spec/schema/array" all go to
-// "/docs/spec/generator/array".
+// "/docs/spec/effect/generator/array".
 const movedSections: Record<string, string> = {
-  "/docs/schema/": "/docs/spec/generator/",
-  "/docs/spec/schema/": "/docs/spec/generator/",
-  "/docs/format/": "/docs/spec/format/",
-  "/docs/target/": "/docs/spec/transport/",
-  "/docs/spec/target/": "/docs/spec/transport/",
-  "/docs/spec/channel/": "/docs/spec/transport/",
+  "/docs/schema/": "/docs/spec/effect/generator/",
+  "/docs/spec/schema/": "/docs/spec/effect/generator/",
+  "/docs/format/": "/docs/spec/channel/format/",
+  "/docs/target/": "/docs/spec/channel/transport/",
+  "/docs/spec/target/": "/docs/spec/channel/transport/",
+  "/docs/spec/transport/": "/docs/spec/channel/transport/",
+  "/docs/spec/format/": "/docs/spec/channel/format/",
+  "/docs/spec/generator/": "/docs/spec/effect/generator/",
   "/docs/signal/": "/docs/spec/signal/",
 };
 for (const [from, to] of Object.entries(movedSections)) {
