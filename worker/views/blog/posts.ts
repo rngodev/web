@@ -17,7 +17,7 @@ export interface PostMeta {
 export const posts: PostMeta[] = [
   {
     slug: "channel-hooks",
-    title: "Channel Hooks",
+    title: "Hooker",
     excerpt: "Set up and tear down what an eval needs, right in the spec.",
     date: "2026-12-24",
     type: "release-notes",
