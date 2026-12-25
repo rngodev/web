@@ -25,7 +25,7 @@ hooks:
       timeout: 60
 ```
 
-Each hook has a `phase`, which either of:
+Each hook has a `phase`, which is either:
 
 - `setup` hooks run before the first input is sent
 - `teardown` hooks run once the eval ends, even if it fails.
@@ -99,7 +99,7 @@ I'm trying to avoid breaking changes, however I went ahead and broke channels - 
 
 I ultimately want to have custom, shared channels and this is the first step in that direction. You'll see what I mean in future releases.
 
-Anyway the change in question pushes all the the fields that say how a channel delivers an input under `transport`. So this:
+Anyway the change in question pushes all the fields that say how a channel delivers an input under `transport`. So this:
 
 ```yaml
 type: stream
