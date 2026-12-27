@@ -8,6 +8,8 @@ The stdout and stderr of each command's sub-shell is recorded as an interactive 
 
 It takes no parameters. To build the command from structured input data, give the channel a [format](/docs/spec/channel/format), such as a [`template`](/docs/spec/channel/format/template).
 
+To put generated values into a command safely, quote them with the template's [`shell`](/docs/spec/channel/format/template#helpers) helper, e.g. `{{shell data.name}}`, rather than wrapping them in quotes by hand: a value containing the quote character would end the quoting early.
+
 ## Examples
 
 ### cURL
