@@ -19,8 +19,31 @@ Values are inserted as they are, with no HTML escaping, so `{{data.name}}` and `
 
 ## Helpers
 
-- `json` inserts a value as JSON, e.g. `{{json data}}`.
-- `shell` inserts a value as a single, quoted argument for the shell an [`exec`](/docs/spec/channel/transport/exec) transport runs its commands in, so generated text with spaces, quotes, `$` or other special characters reaches the command unchanged, e.g. `node scripts/browse.mjs {{shell data.headline}}`. A string is quoted as it is; any other value is converted to JSON first, so `{{shell data}}` is the same as `{{shell (json data)}}`. It quotes for `sh` on macOS and Linux, and for `cmd` on Windows, so the same template works on each. `cmd` can't pass a line break inside an argument, so on Windows a value containing one is a render error.
+### `json`
+
+Inserts a value as JSON. Without it, a string is inserted without quotes, and an object or array isn't inserted as JSON at all.
+
+With `data` set to `{"name": "Ada", "tags": ["admin"]}`:
+
+| Template             | Result                            |
+| -------------------- | --------------------------------- |
+| `{{json data}}`      | `{"name":"Ada","tags":["admin"]}` |
+| `{{json data.name}}` | `"Ada"`                           |
+
+### `shell`
+
+Inserts a value as a single, quoted argument for the shell an [`exec`](/docs/spec/channel/transport/exec) transport runs its commands in, so generated text with spaces, quotes, `$` or other special characters reaches the command unchanged. A string is quoted as it is; any other value is converted to JSON first.
+
+It quotes for `sh` on macOS and Linux, and for `cmd` on Windows, so the same template works on each. `cmd` can't pass a line break inside an argument, so on Windows a value containing one is a render error.
+
+With `data` set to `{"headline": "It's $5", "tags": ["a b"]}`, on macOS and Linux:
+
+| Template                                  | Result                         |
+| ----------------------------------------- | ------------------------------ |
+| `node browse.mjs {{shell data.headline}}` | `node browse.mjs 'It'\''s $5'` |
+| `node browse.mjs {{shell data.tags}}`     | `node browse.mjs '["a b"]'`    |
+
+In each case the script receives the value unchanged as one argument: `It's $5`, and `["a b"]`.
 
 ## Examples
 
