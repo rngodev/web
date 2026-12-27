@@ -21,7 +21,7 @@ Values are inserted as they are, with no HTML escaping, so `{{data.name}}` and `
 
 ### `json`
 
-Inserts a value as JSON. Without it, a string is inserted without quotes, and an object or array isn't inserted as JSON at all.
+Inserts a value rendered as a compact JSON string.
 
 With `data` set to `{"name": "Ada", "tags": ["admin"]}`:
 
@@ -32,9 +32,9 @@ With `data` set to `{"name": "Ada", "tags": ["admin"]}`:
 
 ### `shell`
 
-Inserts a value as a single, quoted argument for the shell an [`exec`](/docs/spec/channel/transport/exec) transport runs its commands in, so generated text with spaces, quotes, `$` or other special characters reaches the command unchanged. A string is quoted as it is; any other value is converted to JSON first.
+Inserts a value as a single, quoted string that may be passed as a command argument in the shell. So, useful when used with the [`exec`](/docs/spec/channel/transport/exec) transport, because text with spaces, quotes, `$` or other special characters reaches the command unchanged.
 
-It quotes for `sh` on macOS and Linux, and for `cmd` on Windows, so the same template works on each. `cmd` can't pass a line break inside an argument, so on Windows a value containing one is a render error.
+It quotes for `sh` on macOS and Linux, and for `cmd` on Windows, so the same template works on each. `cmd` can't pass a line break inside an argument, so on Windows a value containing one is a render error. Any non-string value will first be converted to JSON.
 
 With `data` set to `{"headline": "It's $5", "tags": ["a b"]}`, on macOS and Linux:
 
