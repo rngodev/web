@@ -23,3 +23,17 @@ format:
 ```
 
 This uses a [`template`](/docs/spec/channel/format/template) format that expects the effect data to include `method` and `path` fields. The `API_BASE_URL` can be picked up either from the environment, or a local `.env`.
+
+### Command Argument
+
+Pass JSON to a helper script.
+
+```yaml
+transport:
+  type: exec
+format:
+  type: template
+  template: node ./scripts/browse.mjs {{shell data.actions}}
+```
+
+Instead of adding literal quotes, this uses the template's [`shell`](/docs/spec/channel/format/template#helpers) helper in case `data.actions` contains quotes or special characters.
