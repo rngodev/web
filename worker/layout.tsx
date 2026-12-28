@@ -1,21 +1,8 @@
-import { createContext } from "hono/jsx";
-import { jsxRenderer, useRequestContext } from "hono/jsx-renderer";
+import { jsxRenderer } from "hono/jsx-renderer";
 import { Seo } from "./components/seo";
 import { Link, Script, ViteClient } from "vite-ssr-components/hono";
 
-export interface LayoutContextValue {
-  appBaseUrl: string;
-}
-
-export const LayoutContext = createContext<LayoutContextValue>({
-  appBaseUrl: "",
-});
-
 const layout = jsxRenderer(({ children, seo }) => {
-  const c = useRequestContext<{
-    Bindings: Env;
-  }>();
-
   return (
     <html lang="en" class="h-full bg-white dark:bg-gray-900">
       <head>
@@ -38,9 +25,7 @@ const layout = jsxRenderer(({ children, seo }) => {
         >
           Skip to content
         </a>
-        <LayoutContext.Provider value={{ appBaseUrl: c.env.APP_BASE_URL }}>
-          {children}
-        </LayoutContext.Provider>
+        {children}
       </body>
     </html>
   );
