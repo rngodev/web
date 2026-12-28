@@ -109,7 +109,7 @@ batches-loaded:
 
 ### `exec`
 
-One input an [`exec`](/docs/spec/channel/transport/exec) channel ran, including one whose command failed. `segment` is the channel's name and `input_id` the input's. An input whose command never ran, because its format failed or the shell couldn't start, has none.
+An input sent to an [`exec`](/docs/spec/channel/transport/exec) channel. The channel's name is set as `segment`. An input whose commands failed is written, but an input whose command never ran because its format failed or the shell couldn't start is not written.
 
 - `channel` - the channel's name
 - `started_at` and `ended_at` - wall-clock milliseconds, from just before the command started to just after it exited, so `ended_at - started_at` is how long the input took to run
