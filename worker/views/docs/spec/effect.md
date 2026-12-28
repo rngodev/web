@@ -54,6 +54,22 @@ The expression is sampled periodically over the course of the simulation, so the
 
 If the frequency reaches zero, the effect ends. If the expression returns a negative or non-numeric value, the eval fails with an error.
 
+An effect can also be triggered by another effect, so that it emits one input for every input of that effect:
+
+```yaml
+effects:
+  user.create:
+    trigger: hz(1, hour)
+    generator: ...
+  user.welcome:
+    trigger:
+      type: effect
+      key: user.create
+    generator: ...
+```
+
+Each of its inputs has the same timestamp as the input that triggered it, including when several of that effect's inputs share a timestamp, and follows them in the same order. Its generator can read the triggering input with the [`context`](/docs/spec/effect/generator/context#trigger-event) generator. Attempts its generator skips don't trigger anything.
+
 ### `start` — optional
 
 When the effect starts. Defaults to the [prototype's](/docs/spec/prototype) `start`.
@@ -70,7 +86,7 @@ May be expressed as either an [ISO-8601](https://en.wikipedia.org/wiki/ISO_8601)
 
 The maximum number of inputs the effect emits. Must be a positive integer. Defaults to the [prototype's](/docs/spec/prototype) `limit`.
 
-If both `end` and `limit` are set along with a `trigger`, the effect ends at whichever comes first. Without a `trigger`, it emits exactly `limit` inputs, spread between its `start` and `end`, which must be at least `limit` milliseconds apart.
+If both `end` and `limit` are set along with a `trigger`, the effect ends at whichever comes first. Without a `trigger`, it emits exactly `limit` inputs, spread between its `start` and `end`. A window shorter than `limit` milliseconds gives several inputs the same timestamp.
 
 ### `channel` — optional
 
