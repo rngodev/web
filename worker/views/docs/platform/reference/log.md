@@ -115,8 +115,6 @@ An input sent to an [`exec`](/docs/spec/channel/transport/exec) channel. The cha
 - `started_at` and `ended_at` - wall-clock milliseconds, from just before the command started to just after it exited, so `ended_at - started_at` is how long the input took to run
 - `exit_status` - the command's exit code, or null if a signal killed it
 
-A [reference with `output`](/docs/spec/effect/generator/reference) never samples an input whose `exit_status` isn't 0, even when its command printed something before failing. Its outputs are logged at their usual levels, so join them to this row to tell a failed command's output from a successful one's.
-
 For example, to check that every sign-in succeeded:
 
 ```yaml
