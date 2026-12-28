@@ -6,7 +6,9 @@
   "observability": {
     "enabled": true,
   },
-  "vars": {
-    "APP_BASE_URL": "http://localhost:5173",
-  },
+  // Production serves rngo.dev. Every other build (branches, PRs) is uploaded as a version
+  // with a preview URL on workers.dev, by Cloudflare Workers Builds.
+  "routes": [{ "pattern": "rngo.dev", "custom_domain": true }],
+  "workers_dev": true,
+  "preview_urls": true,
 }

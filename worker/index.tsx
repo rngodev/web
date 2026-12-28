@@ -67,8 +67,15 @@ app.use(Layout);
 
 // Security headers. The CSP is production-only because the Vite dev server injects inline
 // scripts and a websocket for HMR.
+// rngo.dev is the only host search engines should index. Every other host serving this Worker
+// (branch and PR previews on workers.dev, the dev server) is a copy of it.
+const isProduction = (c: Context) => new URL(c.req.url).hostname === "rngo.dev";
+
 app.use(async (c, next) => {
   await next();
+  if (!isProduction(c)) {
+    c.header("X-Robots-Tag", "noindex");
+  }
   c.header("X-Content-Type-Options", "nosniff");
   c.header("Referrer-Policy", "strict-origin-when-cross-origin");
   c.header("X-Frame-Options", "DENY");
@@ -128,7 +135,11 @@ ${entries}
 });
 
 app.get("/robots.txt", (c) =>
-  c.text(`User-agent: *\nAllow: /\n\nSitemap: ${new URL(c.req.url).origin}/sitemap.xml\n`),
+  c.text(
+    isProduction(c)
+      ? `User-agent: *\nAllow: /\n\nSitemap: ${new URL(c.req.url).origin}/sitemap.xml\n`
+      : "User-agent: *\nDisallow: /\n",
+  ),
 );
 
 app.get("/", (c) =>
