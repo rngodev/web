@@ -34,41 +34,52 @@ If not specified, the [default prototype](/docs/spec/prototype#default) will be 
 
 ### `trigger` — optional
 
-An effect's **trigger** defines when it emits inputs. If not specified, an effect with both an `end` and a `limit` spreads its inputs across its window. Any other effect emits roughly one input per day.
+An effect's **trigger** defines when it emits inputs. It can be based upon either a clock or another efffect.
 
-The value is in Hertz but is also an [expression](/docs/reference/expressions), so you can use the more readable `hz` function instead of a raw number:
+A clock-based trigger may look like this:
 
+```yaml
+trigger:
+  type: clock
+  rate: hz(5, minute)
+generator: ...
 ```
-hz(5, minute)
+
+but is more commonly written in short-hand like this:
+
+```yaml
+trigger: hz(5, minute)
+generator: ...
 ```
+
+`rate` takes an [expression](/docs/reference/expressions) that should produce a value in Hertz - the above examples use the `hz` function, which is more readable than a raw number.
 
 rngo builds in variance, so the observed rate over any sub-interval of the simulation may be higher or lower than the configured one.
 
 You can also configure growth by referencing `offset`:
 
-```
-hz(3, hour) + (0.0001 * offset)
+```yaml
+trigger: hz(3, hour) + (0.0001 * offset)
 ```
 
 The expression is sampled periodically over the course of the simulation, so the observed frequency will change in steps.
 
 If the frequency reaches zero, the effect ends. If the expression returns a negative or non-numeric value, the eval fails with an error.
 
-An effect can also be triggered by another effect, so that it emits one input for every input of that effect:
+An effect-based trigger fires every time some other effect produces an output. For these, you must use the full object:
 
 ```yaml
-effects:
-  user.create:
-    trigger: hz(1, hour)
-    generator: ...
-  user.welcome:
-    trigger:
-      type: effect
-      key: user.create
-    generator: ...
+trigger:
+  type: effect
+  key: user.create
+generator: ...
 ```
 
-Each of its inputs has the same timestamp as the input that triggered it, including when several of that effect's inputs share a timestamp, and follows them in the same order. Its generator can read the triggering input with the [`context`](/docs/spec/effect/generator/context#trigger-event) generator. Attempts its generator skips don't trigger anything.
+Each of its inputs has the same timestamp as the input that triggered it. When several of the triggering effect's inputs share a timestamp, the effect will be triggered for each, in the same order. Skipped inputs don't trigger anything.
+
+You can read the triggering input with the [`context`](/docs/spec/effect/generator/context#trigger-event) generator.
+
+If no trigger is specified, but the effect has both an `end` and a `limit`, inputs will be spread across the time window. Otherwise, the effect is triggered roughly once per day.
 
 ### `start` — optional
 
