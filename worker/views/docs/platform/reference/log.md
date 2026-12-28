@@ -115,7 +115,20 @@ An input sent to an [`exec`](/docs/spec/channel/transport/exec) channel. The cha
 - `started_at` and `ended_at` - wall-clock milliseconds, from just before the command started to just after it exited, so `ended_at - started_at` is how long the input took to run
 - `exit_status` - the command's exit code, or null if a signal killed it
 
-For example, to check that no visit to the home page took longer than 2 seconds:
+For example, to check that every sign-in succeeded:
+
+```yaml
+sign-ins-succeed:
+  type: sql
+  query: >
+    SELECT count(*)
+    FROM metadata m
+    JOIN inputs i ON i.id = m.input_id
+    WHERE m.type = 'exec' AND i.effect = 'sign-in' AND (m.data ->> 'exit_status') IS NOT 0
+  expect: result == 0
+```
+
+Or to check that no visit to the home page took longer than 2 seconds:
 
 ```yaml
 home-page-loads-quickly:
