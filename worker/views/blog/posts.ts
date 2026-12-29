@@ -16,6 +16,18 @@ export interface PostMeta {
 
 export const posts: PostMeta[] = [
   {
+    slug: "merge-ahead",
+    title: "Merge Ahead",
+    excerpt:
+      "Share fields across effects, pass generated text to commands safely, and catch slow pages.",
+    date: "2026-12-28",
+    type: "release-notes",
+    releases: [
+      { repo: "rngo", version: "0.44.0" },
+      { repo: "agent", version: "0.9.0" },
+    ],
+  },
+  {
     slug: "channel-hooks",
     title: "Hooked",
     excerpt: "Set up and tear down what an eval needs, right in the spec.",
