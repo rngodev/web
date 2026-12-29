@@ -152,6 +152,12 @@ Ctrl-c also stops setup: the first ends any setup hooks that are running, then r
 
 Apply the named [scenario](/docs/spec/scenario) to the spec before running the eval. A scenario can change any part of the spec, most commonly the `start` and `end` of prototypes or the hooks of channels.
 
+It can be passed more than once to [apply several scenarios](/docs/spec/scenario#applying-several) in order. When two change the same field, the last one wins:
+
+```bash
+rngo eval --scenario small --scenario ci
+```
+
 A name that the spec doesn't define is an error.
 
 ### --stdout

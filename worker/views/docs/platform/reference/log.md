@@ -86,6 +86,29 @@ When the simulation started and ended. A run that sends no input has neither.
 - `key` - `simulation_start` or `simulation_end`
 - `timestamp` - wall-clock milliseconds
 
+### `scenarios`
+
+The [scenarios](/docs/spec/scenario) applied to the spec. Every eval has exactly one, written before anything else runs.
+
+- `names` - the scenarios' names, in the order they were applied, or an empty list if there were none. A scenario passed more than once is listed at its last position.
+
+For example, to allow a slower home page unless the `small` scenario was applied:
+
+```yaml
+home-page-loads-quickly:
+  type: sql
+  query: >
+    SELECT max((m.data ->> 'ended_at') - (m.data ->> 'started_at')) <
+      CASE WHEN EXISTS (
+        SELECT 1 FROM metadata s, json_each(s.data, '$.names') name
+        WHERE s.type = 'scenarios' AND name.value = 'small'
+      ) THEN 2000 ELSE 5000 END
+    FROM metadata m
+    JOIN inputs i ON i.id = m.input_id
+    WHERE m.type = 'exec' AND i.effect = 'browser.home.visit'
+  expect: result == 1
+```
+
 ### `batch`
 
 One run of a [`batch`](/docs/spec/channel/transport/batch) channel's command, including one that failed. `segment` is the channel's name.
