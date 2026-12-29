@@ -86,11 +86,12 @@ When the simulation started and ended. A run that sends no input has neither.
 - `key` - `simulation_start` or `simulation_end`
 - `timestamp` - wall-clock milliseconds
 
-### `scenarios`
+### `run`
 
-The [scenarios](/docs/spec/scenario) applied to the spec. Every eval has exactly one, written before anything else runs.
+What the eval ran with. Every eval has exactly one, written before anything else runs.
 
-- `names` - the scenarios' names, in the order they were applied, or an empty list if there were none. A scenario passed more than once is listed at its last position.
+- `seed` - the seed used, whether it came from [`--seed`](/docs/cli/eval#flags), a scenario or the [spec](/docs/spec#parameters), or was the default
+- `scenarios` - the names of the [scenarios](/docs/spec/scenario) applied, in order, or an empty list if there were none. A scenario passed more than once is listed at its last position.
 
 For example, to allow a slower home page unless the `small` scenario was applied:
 
@@ -100,8 +101,8 @@ home-page-loads-quickly:
   query: >
     SELECT max((m.data ->> 'ended_at') - (m.data ->> 'started_at')) <
       CASE WHEN EXISTS (
-        SELECT 1 FROM metadata s, json_each(s.data, '$.names') name
-        WHERE s.type = 'scenarios' AND name.value = 'small'
+        SELECT 1 FROM metadata r, json_each(r.data, '$.scenarios') scenario
+        WHERE r.type = 'run' AND scenario.value = 'small'
       ) THEN 2000 ELSE 5000 END
     FROM metadata m
     JOIN inputs i ON i.id = m.input_id

@@ -112,7 +112,7 @@ Makes the simulation's random number generator deterministic.
 
 Must be a positive integer, and defaults to `1`.
 
-Changing `seed` lets you get a fresh set of data for an otherwise identical simulation.
+Changing `seed` lets you get a fresh set of data for an otherwise identical simulation. You can do this on the fly in the CLI using [`rngo eval --seed`](/docs/cli/eval#flags).
 
 ### `prototypes` — optional
 
