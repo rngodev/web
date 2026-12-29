@@ -25,52 +25,17 @@ rngo audit export --eval 01a2c35a-0e1a-70f5-92b4-6ebc7e9b6f53
 rngo audit export --eval ~/Downloads/evals/01a2c35a-0e1a-70f5-92b4-6ebc7e9b6f53
 ```
 
-When an eval fails before it start, such as when its spec is invalid, there is no eval directory and thus no audit to export.
+When an eval fails before it starts, such as when its spec is invalid, there is no eval directory and thus no audit to export.
 
 ### --format
 
-`json`, the default, or `markdown`. Both contain the same data.
-
-## Markdown
-
-`--format markdown` prints a summary with a table for each kind of result, leaving out any that would be empty:
-
-```markdown
-# Eval failed
-
-- Eval: 01a2c35a-0e1a-70f5-92b4-6ebc7e9b6f53
-- Started: 2026-12-29T19:49:48.701Z, took 0.6s
-- Seed: 1
-
-## Signals
-
-| Signal       | Result     | Value | Expected    |
-| ------------ | ---------- | ----- | ----------- |
-| failed-posts | **failed** | 2     | result == 0 |
-| posts        |            | 5     |             |
-
-## Failed inputs (1)
-
-| Input | Effect      | Data                     | Errors                                                          |
-| ----- | ----------- | ------------------------ | --------------------------------------------------------------- |
-| 3     | post.create | {"id":3,"title":"vpasq"} | 500 Internal Server Error<br>command exited with exit status: 1 |
-
-## Inputs
-
-| Effect      | Inputs | Failed |
-| ----------- | ------ | ------ |
-| post.create | 5      | 1      |
-
-## Outputs
-
-| Channel | Level | Outputs |
-| ------- | ----- | ------- |
-| api     | error | 2       |
-```
+- `json`, the default - see [JSON](#json)
+- `markdown`, with the same data as the JSON - see [Markdown](#markdown)
+- `junit`, with only the results of the eval and its [signals](/docs/spec/signal) - see [JUnit](#junit)
 
 ## JSON
 
-The same eval as JSON:
+`--format json` outputs a JSON summary:
 
 ```json
 {
@@ -124,9 +89,9 @@ The same eval as JSON:
 }
 ```
 
-## Schema
+### Schema
 
-The JSON follows version 1 of the format, which has a [JSON Schema](https://raw.githubusercontent.com/rngodev/rngo/main/schema/audit-export/v1.schema.json). Any breaking changes in the JSON output will result in a new version.
+The JSON output follows a [JSON Schema](https://raw.githubusercontent.com/rngodev/rngo/main/schema/audit-export/v1.schema.json). The schema is currently at version 1 - breaking changes in the JSON output will result in a new version.
 
 - `version` - the version of this format. See [versions](#versions).
 - `eval` - which eval it was and how it went
@@ -143,14 +108,85 @@ The JSON follows version 1 of the format, which has a [JSON Schema](https://raw.
 - `effects` - how many `inputs` each effect sent, and how many of them `failed`
 - `outputs` - how many outputs each channel logged at each level, including those of its hooks
 
-The Markdown, on the otherhand, is not versioned and may change at any time.
+## Markdown
+
+`--format markdown` prints a summary with a table for each kind of result, leaving out any that would be empty:
+
+```markdown
+# Eval failed
+
+- Eval: 01a2c35a-0e1a-70f5-92b4-6ebc7e9b6f53
+- Started: 2026-12-29T19:49:48.701Z, took 0.6s
+- Seed: 1
+
+## Signals
+
+| Signal       | Result     | Value | Expected    |
+| ------------ | ---------- | ----- | ----------- |
+| failed-posts | **failed** | 2     | result == 0 |
+| posts        |            | 5     |             |
+
+## Failed inputs (1)
+
+| Input | Effect      | Data                     | Errors                                                          |
+| ----- | ----------- | ------------------------ | --------------------------------------------------------------- |
+| 3     | post.create | {"id":3,"title":"vpasq"} | 500 Internal Server Error<br>command exited with exit status: 1 |
+
+## Inputs
+
+| Effect      | Inputs | Failed |
+| ----------- | ------ | ------ |
+| post.create | 5      | 1      |
+
+## Outputs
+
+| Channel | Level | Outputs |
+| ------- | ----- | ------- |
+| api     | error | 2       |
+```
+
+Unlike JSON, the Markdown is not versioned and may change at any time.
+
+## JUnit
+
+`--format junit` prints JUnit XML, which most CI systems can read, so each signal shows up as its own test:
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites tests="3" failures="1" errors="0" time="0.600">
+  <testsuite name="rngo eval" tests="3" failures="1" errors="0" time="0.600" timestamp="2026-12-29T19:49:48.701Z">
+    <properties>
+      <property name="eval" value="01a2c35a-0e1a-70f5-92b4-6ebc7e9b6f53"/>
+      <property name="seed" value="1"/>
+    </properties>
+    <testcase classname="rngo.eval" name="eval" time="0.600"/>
+    <testcase classname="rngo.signal" name="failed-posts">
+      <failure message="expected `result == 0`, got `2`">expected `result == 0`, got `2`</failure>
+    </testcase>
+    <testcase classname="rngo.signal" name="posts">
+      <system-out>result: 5</system-out>
+    </testcase>
+  </testsuite>
+</testsuites>
+```
+
+Each signal test case will:
+
+- pass if the expectation held
+- have a `failure` if the expectation didn't hold, with the expected and actual values
+- have an `error` if the expectation couldn't be evaluated
+- have a `system-out` with its value if it didn't have an expectation
+
+The eval is a test case too, named `eval`. It has an `error` if the eval broke, was stopped or has no recorded ending, and a `failure` if a [service](/docs/spec/channel/hook/run/service) exited early. It passes if it ran to completion.
+
+Like Markdown, the XML's layout is not versioned.
 
 ## Failures
 
 An eval can result in a few different types of failure events, and `rngo audit export` will include a summary of these:
 
 - `inputs` - inputs that failed. An input sent to an [`exec`](/docs/spec/channel/transport/exec) channel failed if its command did; writing to stderr isn't enough. On any other channel, it failed if it has an error output.
-- `hooks` - [hooks](/docs/spec/channel/hook) that failed, including services that exited early, with the last things they wrote to stderr
+- `hooks` - [hooks](/docs/spec/channel/hook) that failed, including services that exited early, with their `type` (`command`, `service` or `wait`) and the last things they wrote to stderr
 - `outputs` - error outputs tied to no input or hook, such as what a [`stream`](/docs/spec/channel/transport/stream) command writes to stderr
 
 Each has the `total` number of failures and lists the first 50 as `items`. A failure lists up to 10 errors, and some data may be truncated. As always, the full dataset is in the [log](/docs/reference/log) if needed.
@@ -159,7 +195,7 @@ Note that a passing eval may contain failures, since the eval status is entirely
 
 ## GitHub Actions
 
-Append it to the job summary to show the results on the workflow run's page. The step needs `if: always()`, or it is skipped when the eval fails:
+Append the Markdown to the job summary to show the results on the workflow run's page. The step needs `if: always()`, or it is skipped when the eval fails:
 
 ```yaml
 - name: Evaluate
@@ -168,4 +204,24 @@ Append it to the job summary to show the results on the workflow run's page. The
 - name: Summarize
   if: always()
   run: rngo audit export --format markdown >> "$GITHUB_STEP_SUMMARY"
+```
+
+To show each signal's result on a pull request, export JUnit XML and pass it to an action that reports it, such as [`action-junit-report`](https://github.com/mikepenz/action-junit-report):
+
+```yaml
+- name: Evaluate
+  run: rngo eval
+
+- name: Export results
+  if: always()
+  run: rngo audit export --format junit > rngo.xml
+
+- name: Report results
+  if: always()
+  uses: mikepenz/action-junit-report@v6
+  with:
+    report_paths: rngo.xml
+    check_name: rngo
+    include_passed: true
+    detailed_summary: true
 ```
