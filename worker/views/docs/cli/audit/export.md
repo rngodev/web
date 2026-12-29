@@ -25,11 +25,13 @@ rngo audit export --eval 01a2c35a-0e1a-70f5-92b4-6ebc7e9b6f53
 rngo audit export --eval ~/Downloads/evals/01a2c35a-0e1a-70f5-92b4-6ebc7e9b6f53
 ```
 
-When an eval fails before it start, such as when its spec is invalid, there is no eval directory and thus no audit to export.
+When an eval fails before it starts, such as when its spec is invalid, there is no eval directory and thus no audit to export.
 
 ### --format
 
-`json`, the default, or `markdown`. Both contain the same data.
+- `json`, the default
+- `markdown`, with the same data as the JSON
+- `junit`, with only the results of the eval and its [signals](/docs/spec/signal)
 
 ## Markdown
 
@@ -143,23 +145,65 @@ The JSON follows version 1 of the format, which has a [JSON Schema](https://raw.
 - `effects` - how many `inputs` each effect sent, and how many of them `failed`
 - `outputs` - how many outputs each channel logged at each level, including those of its hooks
 
-The Markdown, on the otherhand, is not versioned and may change at any time.
+The Markdown, on the other hand, is not versioned and may change at any time.
 
 ## Failures
 
 An eval can result in a few different types of failure events, and `rngo audit export` will include a summary of these:
 
 - `inputs` - inputs that failed. An input sent to an [`exec`](/docs/spec/channel/transport/exec) channel failed if its command did; writing to stderr isn't enough. On any other channel, it failed if it has an error output.
-- `hooks` - [hooks](/docs/spec/channel/hook) that failed, including services that exited early, with the last things they wrote to stderr
+- `hooks` - [hooks](/docs/spec/channel/hook) that failed, including services that exited early, with their `type` (`command`, `service` or `wait`) and the last things they wrote to stderr
 - `outputs` - error outputs tied to no input or hook, such as what a [`stream`](/docs/spec/channel/transport/stream) command writes to stderr
 
 Each has the `total` number of failures and lists the first 50 as `items`. A failure lists up to 10 errors, and some data may be truncated. As always, the full dataset is in the [log](/docs/reference/log) if needed.
 
 Note that a passing eval may contain failures, since the eval status is entirely determined by [signal expectations](/docs/spec/signal).
 
+## JUnit
+
+`--format junit` prints JUnit XML, which most CI systems can read, so each signal shows up as its own test:
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites tests="3" failures="1" errors="0" time="0.600">
+  <testsuite name="rngo eval" tests="3" failures="1" errors="0" time="0.600" timestamp="2026-12-29T19:49:48.701Z">
+    <properties>
+      <property name="eval" value="01a2c35a-0e1a-70f5-92b4-6ebc7e9b6f53"/>
+      <property name="seed" value="1"/>
+    </properties>
+    <testcase classname="rngo.eval" name="eval" time="0.600"/>
+    <testcase classname="rngo.signal" name="failed-posts">
+      <failure message="expected `result == 0`, got `2`">expected `result == 0`, got `2`</failure>
+    </testcase>
+    <testcase classname="rngo.signal" name="posts">
+      <system-out>result: 5</system-out>
+    </testcase>
+  </testsuite>
+</testsuites>
+```
+
+Each signal is a test case:
+
+- one whose expectation held passes
+- one whose expectation didn't hold has a `failure`, with the expectation and the value it got
+- one that couldn't be evaluated has an `error`
+- one with no expectation passes, with its value in `system-out`
+
+The eval is a test case too, named `eval`. It has an `error` if the eval broke, was stopped or has no recorded ending, and a `failure` if a [service](/docs/spec/channel/hook/run/service) exited early. It passes if only signals failed. An eval that breaks isn't audited, so `eval` is then the only test case.
+
+If the eval didn't pass, at least one test case has a `failure` or `error`.
+
+CircleCI [misreads](https://support.circleci.com/en/articles/15090702-incorrect-test-count-in-the-tests-tab-when-using-junit-xml) test cases that have a `system-out`. Each is on a line of its own, so leave them out there:
+
+```bash
+rngo audit export --format junit | grep -v '<system-out>' > rngo.xml
+```
+
+Like the Markdown, the XML's layout is not versioned.
+
 ## GitHub Actions
 
-Append it to the job summary to show the results on the workflow run's page. The step needs `if: always()`, or it is skipped when the eval fails:
+Append the Markdown to the job summary to show the results on the workflow run's page. The step needs `if: always()`, or it is skipped when the eval fails:
 
 ```yaml
 - name: Evaluate
@@ -169,3 +213,36 @@ Append it to the job summary to show the results on the workflow run's page. The
   if: always()
   run: rngo audit export --format markdown >> "$GITHUB_STEP_SUMMARY"
 ```
+
+To show each signal's result on a pull request, export JUnit XML and pass it to an action that reports it, such as [`action-junit-report`](https://github.com/mikepenz/action-junit-report). Both steps need `if: always()`:
+
+```yaml
+jobs:
+  eval:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      checks: write
+    steps:
+      # ...
+
+      - name: Evaluate
+        run: rngo eval
+
+      - name: Export results
+        if: always()
+        run: rngo audit export --format junit > rngo.xml
+
+      - name: Report results
+        if: always()
+        uses: mikepenz/action-junit-report@v6
+        with:
+          report_paths: rngo.xml
+          check_name: rngo
+          include_passed: true
+          detailed_summary: true
+```
+
+A workflow for a pull request from a fork can't get `checks: write`. Set the action's `annotate_only: true` there, which needs no permission.
+
+If the spec is invalid, no eval is recorded, so the export step fails too and there is nothing to report.
