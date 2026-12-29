@@ -37,7 +37,7 @@ format:
   template: node scripts/browse.mjs {{shell data}}
 ```
 
-A string is quoted as it is, and anything else as JSON. It quotes for `sh` on macOS and Linux and for `cmd` on Windows.
+It quotes for `sh` on macOS and Linux and for `cmd` on Windows.
 
 See the [template reference](/docs/spec/channel/format/template) for more details.
 
