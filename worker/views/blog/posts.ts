@@ -20,8 +20,7 @@ export const posts: PostMeta[] = [
     title: "Merge Ahead",
     excerpt:
       "Share fields across effects, pass generated text to commands safely, and catch slow pages.",
-    // Set on release day (RELEASE.md, step 4.4).
-    date: "2026-12-29",
+    date: "2026-12-28",
     type: "release-notes",
     releases: [
       { repo: "rngo", version: "0.44.0" },
