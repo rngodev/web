@@ -128,6 +128,8 @@ The last eval will be symlinked at
 .rngo/evals/last
 ```
 
+Use [`rngo audit export`](/docs/cli/audit/export) to get an eval's results as JSON or Markdown.
+
 ## Flags
 
 ### --dry-run
