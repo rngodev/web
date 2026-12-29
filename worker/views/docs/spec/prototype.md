@@ -17,7 +17,7 @@ effects:
 
 By referencing the `backfill` prototype, the `user.create` effect will use the prototype's `channel`, `start` and `end` attributes.
 
-A [scenario](/docs/spec/scenario) can change a prototype for particular evals, e.g. to shorten a backfill in CI. [Several scenarios](/docs/spec/scenario#applying-several) can be applied together: when two change the same field of a prototype, the last one wins.
+A [scenario](/docs/spec/scenario) can change a prototype for particular evals, e.g. to shorten a backfill in CI.
 
 ## Effect Subdirectories
 
