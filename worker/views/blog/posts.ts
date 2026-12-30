@@ -19,7 +19,7 @@ export const posts: PostMeta[] = [
     slug: "audit-trail",
     title: "Audit Trail",
     excerpt: "Get an eval's results into CI, pick a new seed, and combine scenarios.",
-    date: "2026-12-30",
+    date: "2026-12-29",
     type: "release-notes",
     releases: [
       { repo: "rngo", version: "0.45.0" },
