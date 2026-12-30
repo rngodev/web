@@ -2,7 +2,7 @@ In [rngo 0.45.0](https://github.com/rngodev/rngo/releases/tag/0.45.0), I added *
 
 ## Audit Export
 
-[Takeoff](/blog/takeoff/3-2-1-takeoff) runs an eval on every pull request, and I wanted to see how it went without downloading the log. Until now, that took a SQL script that queried the log and wrote tables to the job summary. [`rngo audit export`](/docs/cli/audit/export) replaces the script:
+When an eval runs on every pull request, you want to see how it went without downloading the log. Until now, that took your own script to query the log and write up the results. [`rngo audit export`](/docs/cli/audit/export) does it for you:
 
 ```yaml
 - name: Evaluate
