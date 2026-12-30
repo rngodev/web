@@ -16,6 +16,17 @@ export interface PostMeta {
 
 export const posts: PostMeta[] = [
   {
+    slug: "audit-trail",
+    title: "Audit Trail",
+    excerpt: "Get an eval's results into CI, pick a new seed, and combine scenarios.",
+    date: "2026-12-29",
+    type: "release-notes",
+    releases: [
+      { repo: "rngo", version: "0.45.0" },
+      { repo: "agent", version: "0.10.0" },
+    ],
+  },
+  {
     slug: "merge-ahead",
     title: "Merge Ahead",
     excerpt:

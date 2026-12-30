@@ -9,6 +9,7 @@ import { generatorTypeMarkdown, GeneratorTypePage } from "./views/docs/spec/effe
 import { PostPage } from "./views/blog/page";
 import { posts } from "./views/blog/posts";
 
+import auditTrailPost from "./views/blog/posts/release-notes/audit-trail.md?raw";
 import mergeAheadPost from "./views/blog/posts/release-notes/merge-ahead.md?raw";
 import channelHooksPost from "./views/blog/posts/release-notes/channel-hooks.md?raw";
 import batchChannelPost from "./views/blog/posts/release-notes/batch-channel.md?raw";
@@ -58,6 +59,7 @@ import generator from "./views/docs/spec/effect/generator.md?raw";
 import concepts from "./views/docs/platform/concepts.md?raw";
 import log from "./views/docs/platform/reference/log.md?raw";
 import expressions from "./views/docs/platform/reference/expressions.md?raw";
+import cliAuditExport from "./views/docs/cli/audit/export.md?raw";
 import cliEval from "./views/docs/cli/eval.md?raw";
 import cliInit from "./views/docs/cli/init.md?raw";
 import cliSkillsInstall from "./views/docs/cli/skills/install.md?raw";
@@ -163,6 +165,7 @@ app.get("/blog", (c) =>
 // so adding a new blog post only means adding one entry here and to posts.ts.
 const blogMarkdown: Record<string, string> = {
   "3-2-1-takeoff": threeTwoOneTakeoffPost,
+  "audit-trail": auditTrailPost,
   "merge-ahead": mergeAheadPost,
   "channel-hooks": channelHooksPost,
   "batch-channel": batchChannelPost,
@@ -300,6 +303,7 @@ docsPage("/docs/spec/signal/sql", "Spec", "signal/sql", signalSql);
 docsPage("/docs/cli", "CLI", "Overview", cliOverview);
 docsPage("/docs/cli/init", "CLI", "init", cliInit);
 docsPage("/docs/cli/eval", "CLI", "eval", cliEval);
+docsPage("/docs/cli/audit/export", "CLI", "audit export", cliAuditExport);
 docsPage("/docs/cli/skills/install", "CLI", "skills install", cliSkillsInstall);
 
 // Generator types are auto-discovered from worker/views/docs/spec/effect/generator/*.md,
