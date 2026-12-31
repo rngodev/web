@@ -16,6 +16,17 @@ export interface PostMeta {
 
 export const posts: PostMeta[] = [
   {
+    slug: "back-to-normal",
+    title: "Back to Normal",
+    excerpt: "A normalized log, eval output that's easier to read, and rates that can change.",
+    date: "2026-12-30",
+    type: "release-notes",
+    releases: [
+      { repo: "rngo", version: "0.46.0" },
+      { repo: "agent", version: "0.11.0" },
+    ],
+  },
+  {
     slug: "audit-trail",
     title: "Audit Trail",
     excerpt: "Get an eval's results into CI, pick a new seed, and combine scenarios.",
