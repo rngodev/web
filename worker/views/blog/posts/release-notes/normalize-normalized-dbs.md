@@ -1,8 +1,8 @@
-In [rngo 0.46.0](https://github.com/rngodev/rngo/releases/tag/0.46.0), I **normalized the log**, made **`rngo eval`'s output** easier to read, and fixed **triggers whose rate changes**.
+In [rngo 0.46.0](https://github.com/rngodev/rngo/releases/tag/0.46.0), I **normalized the log**, made **`rngo eval`'s output** prettier, and fixed **triggers whose rate changes**.
 
 ## A Normalized Log
 
-The [log](/docs/reference/log) used to repeat the name of the effect and channel on every single input and output. Now `effects` and `channels` have their own tables, and everything else refers to them by ID. A log with a few hundred thousand inputs is about a third smaller.
+The [log](/docs/reference/log) used to dissapoint [E.F. Codd](https://en.wikipedia.org/wiki/Edgar_F._Codd) by writing the name of the effect and channel on each input and output. Now `effects` and `channels` have their own tables, and refernts use FKs. A log with a few hundred thousand inputs is about a third smaller.
 
 To filter by name in a [signal](/docs/spec/signal/sql), use the new `view_inputs` and `view_outputs`:
 
@@ -26,7 +26,7 @@ expect: result == 0
 
 And each command that an [`exec`](/docs/spec/channel/transport/exec) channel runs is a row in `execs`, with when it started and ended, and its exit status.
 
-## Easier to Read
+## Prettier eval
 
 `rngo eval` now prints a section for each stage, and a summary that always agrees with the exit code:
 
@@ -47,15 +47,15 @@ Hooks have their own sections too, and update in place as they run. See the [`rn
 
 ## Rates That Change
 
-A [trigger](/docs/spec/effect) can grow over time by using `offset`, the number of seconds since the simulation started:
+A [trigger](/docs/spec/effect) can grow over time by using `offset`, which is the number of seconds since the simulation started:
 
 ```yaml
 trigger: hz(3, hour) * (1 + offset / 86400)
 ```
 
-That starts at 3 an hour, and adds another 3 an hour each day. It used to be an error, because you had to write `1.0` and `86400.0`. Now you can mix whole numbers and decimals.
+This example starts at 3 an hour, and adds another 3 an hour each day. It used to be an error, because you had to write `1.0` and `86400.0`. Now you can mix whole numbers and decimals.
 
-It was also easy to write a rate that never got going. rngo only read the rate when an effect fired, so one that started at zero ended right there, and one that started close to zero could wait past the end of the simulation. Now rngo keeps reading the rate in between, so an effect can start from nothing, or pause for a while and pick up again.
+Also rngo would only calculate dynamic rates when an effect was triggered, meaning that any rate that started at or got near zero would could get stuck. Now rngo keeps reading the rates between triggers, so an effect can start from nothing, or pause for a while and come back.
 
 ## Upgrading
 

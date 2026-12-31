@@ -16,8 +16,8 @@ export interface PostMeta {
 
 export const posts: PostMeta[] = [
   {
-    slug: "back-to-normal",
-    title: "Back to Normal",
+    slug: "normalize-normalized-dbs",
+    title: "Normalize Normalized DBs",
     excerpt: "A normalized log, eval output that's easier to read, and rates that can change.",
     date: "2026-12-30",
     type: "release-notes",
