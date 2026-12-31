@@ -55,7 +55,7 @@ const sections = [
     href: "/docs/spec/signal",
     body: "A signal is a SQL query over every channel's inputs and outputs, along with an expected result.",
     file: "spec.yml",
-    code: "signals:\n  api-minimum-title-length:\n    type: sql\n    query: >\n      SELECT count(*)\n      FROM outputs o\n        JOIN inputs i ON o.input_id = i.id\n      WHERE i.effect = 'articles.post'\n      AND length(i.data ->> '$.title') < 10\n      AND o.data NOT LIKE '%422 Unprocessable Content%';\n    expect: result == 0\n  api-no-server-errors:\n    type: sql\n    query: >\n      SELECT count(*) FROM outputs\n      WHERE channel = 'api' AND data LIKE '%500%';\n    expect: result == 0\n  log-minimal-errors:\n    type: sql\n    query: >\n      SELECT count(*) FROM outputs\n      WHERE channel = 'log' AND data LIKE 'ERROR%';\n    expect: result < 20",
+    code: "signals:\n  api-minimum-title-length:\n    type: sql\n    query: >\n      SELECT count(*)\n      FROM outputs o\n        JOIN view_inputs i ON o.input_id = i.id\n      WHERE i.effect = 'articles.post'\n      AND length(i.data ->> '$.title') < 10\n      AND o.data NOT LIKE '%422 Unprocessable Content%';\n    expect: result == 0\n  api-no-server-errors:\n    type: sql\n    query: >\n      SELECT count(*) FROM view_outputs\n      WHERE channel = 'api' AND data LIKE '%500%';\n    expect: result == 0\n  log-minimal-errors:\n    type: sql\n    query: >\n      SELECT count(*) FROM view_outputs\n      WHERE channel = 'log' AND data LIKE 'ERROR%';\n    expect: result < 20",
   },
 ];
 

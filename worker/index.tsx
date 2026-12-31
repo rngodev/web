@@ -9,6 +9,7 @@ import { generatorTypeMarkdown, GeneratorTypePage } from "./views/docs/spec/effe
 import { PostPage } from "./views/blog/page";
 import { posts } from "./views/blog/posts";
 
+import normalizeNormalizedDbsPost from "./views/blog/posts/release-notes/normalize-normalized-dbs.md?raw";
 import auditTrailPost from "./views/blog/posts/release-notes/audit-trail.md?raw";
 import mergeAheadPost from "./views/blog/posts/release-notes/merge-ahead.md?raw";
 import channelHooksPost from "./views/blog/posts/release-notes/channel-hooks.md?raw";
@@ -165,6 +166,7 @@ app.get("/blog", (c) =>
 // so adding a new blog post only means adding one entry here and to posts.ts.
 const blogMarkdown: Record<string, string> = {
   "3-2-1-takeoff": threeTwoOneTakeoffPost,
+  "normalize-normalized-dbs": normalizeNormalizedDbsPost,
   "audit-trail": auditTrailPost,
   "merge-ahead": mergeAheadPost,
   "channel-hooks": channelHooksPost,
