@@ -62,9 +62,9 @@ You can also configure growth by referencing `offset`, the number of seconds sin
 trigger: hz(3, hour) * (1 + offset / 86400)
 ```
 
-The expression is sampled periodically over the course of the simulation, so the observed frequency will change in steps.
+The expression is read repeatedly over the course of the simulation, at least every 10 minutes of simulated time, so the observed frequency will change in steps.
 
-If the frequency reaches zero, the effect ends. If the expression returns a negative, infinite or non-numeric value, the eval fails with an error.
+While the frequency is zero, the effect doesn't fire. It fires again once the frequency is positive, so a frequency can grow from zero or pause for a while. An effect with no `end` ends once it has gone 10 years without firing. If the expression returns a negative, infinite or non-numeric value, the eval fails with an error.
 
 An effect-based trigger fires every time some other effect produces an output. For these, you must use the full object:
 
