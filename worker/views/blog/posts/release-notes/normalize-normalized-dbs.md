@@ -2,7 +2,7 @@ In [rngo 0.46.0](https://github.com/rngodev/rngo/releases/tag/0.46.0), I **norma
 
 ## A Normalized Log
 
-The [log](/docs/reference/log) used to dissapoint [E.F. Codd](https://en.wikipedia.org/wiki/Edgar_F._Codd) by writing the name of the effect and channel on each input and output. Now `effects` and `channels` have their own tables, and refernts use FKs. A log with a few hundred thousand inputs is about a third smaller.
+The [log](/docs/reference/log) used to disapoint [E.F. Codd](https://en.wikipedia.org/wiki/Edgar_F._Codd) by writing the name of the effect and channel on each input and output. Now `effects` and `channels` have their own tables, and referents use FKs. A log with a few hundred thousand inputs is about a third smaller.
 
 To filter by name in a [signal](/docs/spec/signal/sql), use the new `view_inputs` and `view_outputs`:
 
