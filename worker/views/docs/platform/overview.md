@@ -90,7 +90,7 @@ signals:
     query: >
       SELECT count(*) 
       FROM outputs o
-        JOIN inputs i ON o.input_id = i.id
+        JOIN view_inputs i ON o.input_id = i.id
       WHERE i.effect = 'articles.post'
       AND length(i.data ->> '$.body.title') < 10
       AND o.data NOT LIKE '%422 Unprocessable Content%';
