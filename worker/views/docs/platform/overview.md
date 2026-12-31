@@ -106,15 +106,21 @@ rngo eval spec.yml
 
 This will produce output similar to:
 
-```bash
+```
+rngo eval
+  seed       1
+  start      2024-08-13 13:09:12 UTC
+  end        2026-08-13 13:14:12 UTC
+
 Simulation
-time: 2026-08-13 13:14:12
-db: 73104 inputs, 0 outputs
-api: 11 inputs, 11 outputs
+  time  2026-08-13 13:14:12
+  api   11 inputs, 11 outputs
+  db    73,104 inputs, 0 outputs
 
 Audit
-api-minimum-title-length: 0 (passed)
-1 passed
+  ✓ api-minimum-title-length  0
+
+✓ Passed  1 signal passed in 9.6s
 ```
 
 ---
