@@ -2,7 +2,7 @@ In [rngo 0.46.0](https://github.com/rngodev/rngo/releases/tag/0.46.0), I **norma
 
 ## A Normalized Log
 
-The [log](/docs/reference/log) used to disapoint [E.F. Codd](https://en.wikipedia.org/wiki/Edgar_F._Codd) by writing the name of the effect and channel on each input and output. Now `effects` and `channels` have their own tables, and referents use FKs. A log with a few hundred thousand inputs is about a third smaller.
+The [log](/docs/reference/log) used to disappoint [E.F. Codd](https://en.wikipedia.org/wiki/Edgar_F._Codd) by writing the name of the effect and channel on each input and output. Now `effects` and `channels` have their own tables, and everything else uses FKs. A log with a few hundred thousand inputs is about a third smaller.
 
 To filter by name in a [signal](/docs/spec/signal/sql), use the new `view_inputs` and `view_outputs`:
 
@@ -55,7 +55,7 @@ trigger: hz(3, hour) * (1 + offset / 86400)
 
 This example starts at 3 an hour, and adds another 3 an hour each day. It used to be an error, because you had to write `1.0` and `86400.0`. Now you can mix whole numbers and decimals.
 
-Also rngo would only calculate dynamic rates when an effect was triggered, meaning that any rate that started at or got near zero would could get stuck. Now rngo keeps reading the rates between triggers, so an effect can start from nothing, or pause for a while and come back.
+Also rngo would only calculate dynamic rates when an effect was triggered, meaning that any rate that started at or got near zero could get stuck. Now rngo keeps reading the rates between triggers, so an effect can start from nothing, or pause for a while and come back.
 
 ## Upgrading
 
