@@ -110,12 +110,13 @@ If a setup hook fails, the eval stops the setup hooks still running, sends nothi
 
 ## Output
 
-`rngo eval` prints what it's running with, then a section for each stage, then a summary:
+`rngo eval` prints its parameters, then a section for each stage, then a summary:
 
 ```
 rngo eval
   seed       1
-  time       2026-12-25 22:26:07 → 2026-12-30 22:29:07 UTC
+  start      2026-12-25 22:26:07 UTC
+  end        2026-12-30 22:29:07 UTC
   scenarios  small
 
 Setup
@@ -143,7 +144,7 @@ Audit
 ✗ Failed  1 passed, 1 failed in 48.2s
 ```
 
-- The first `time` runs from the earliest `start` of any effect to the latest `end`. The one under `Simulation` is the time of the last input.
+- `start` is the earliest `start` of any effect, and `end` is the latest `end`, or `none` if an effect has no end. The `time` under `Simulation` is that of the last input.
 - `Setup` and `Teardown` list [hooks](/docs/spec/channel/hook) by channel, and are left out if there are none. A hook that fails has its error beneath it.
 - `Audit` lists [signals](/docs/spec/signal): `✓` passed, `✗` failed, `!` couldn't be evaluated, and `·` has no expectation. It's left out if there are none.
 - The summary is `Passed`, `Failed`, `Stopped` or `Errored`. The exit code is 0 only if it's `Passed`.
@@ -180,7 +181,7 @@ Use [`rngo audit export`](/docs/cli/audit/export) to get an eval's results as JS
 
 ### --dry-run
 
-Check that the simulation can be built, and do nothing else. If it can, the seed, time range and scenarios are printed. If it fails, a code of 1 will be returned. Channels' hooks are checked, but not run.
+Check that the simulation can be built, and do nothing else. If it can, the seed, start, end and scenarios are printed. If it fails, a code of 1 will be returned. Channels' hooks are checked, but not run.
 
 ### --limit
 

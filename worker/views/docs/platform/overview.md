@@ -108,8 +108,9 @@ This will produce output similar to:
 
 ```
 rngo eval
-  seed  1
-  time  2024-08-13 13:09:12 → 2026-08-13 13:14:12 UTC
+  seed       1
+  start      2024-08-13 13:09:12 UTC
+  end        2026-08-13 13:14:12 UTC
 
 Simulation
   time  2026-08-13 13:14:12
