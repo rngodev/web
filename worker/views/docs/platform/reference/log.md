@@ -192,6 +192,7 @@ When the simulation started and ended. A run that sends no input has neither.
 What the eval ran with. Every eval has exactly one, written before anything else runs.
 
 - `seed` - the seed used, whether it came from [`--seed`](/docs/cli/eval#flags), a scenario or the [spec](/docs/spec#parameters), or was the default
+- `now` - what `now` meant in the spec's [expressions](/docs/reference/expressions), in milliseconds since the Unix epoch. It's when the eval started, unless [`--now` or `--like`](/docs/cli/eval#flags) changed it.
 - `scenarios` - the names of the [scenarios](/docs/spec/scenario) applied, in order, or an empty list if there were none. A scenario passed more than once is listed at its last position.
 - `started_at` - wall-clock milliseconds
 
