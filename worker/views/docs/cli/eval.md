@@ -193,7 +193,9 @@ Send each input to the system under test as close as possible to the input's tim
 
 The default behavior is to send inputs immediately. This flag will have no impact on backdated inputs, since their timestamps have already elapsed.
 
-An input is only logged once it is due. Stopping with ctrl-c ends the wait, audits what ran, and exits with code 1; a second ctrl-c exits immediately.
+An input is only logged once it is due. If its channel can [run several inputs at once](/docs/spec/channel/transport/exec#running-several-at-once), it doesn't wait for those still running, unless it depends on them.
+
+Stopping with ctrl-c ends the wait, lets any running commands finish, audits what ran, and exits with code 1; a second ctrl-c exits immediately.
 
 Ctrl-c also stops setup: the first ends any setup hooks that are running, then runs teardown hooks and stops services as usual; a second kills the services and exits without running the rest of teardown.
 

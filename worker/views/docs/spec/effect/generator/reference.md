@@ -30,6 +30,8 @@ Error-level outputs are never returned, and an input to an [`exec`](/docs/spec/c
 
 With `parse: json`, an output that cannot be parsed is passed over, and the log notes it as [`unparsed_output`](/docs/reference/log#schema) metadata.
 
+If the channel can [run several inputs at once](/docs/spec/channel/transport/exec#running-several-at-once), rngo waits for the effect's running inputs to finish before sampling one. So, which input is sampled doesn't depend on which finished first.
+
 Note that because outputs come from the subject, an eval using `output` isn't fully determined by its seed.
 
 ## Logged Samples
