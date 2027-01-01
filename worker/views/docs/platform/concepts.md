@@ -46,4 +46,4 @@ An **audit** surfaces notable **signals** from the inputs, outputs and metadata 
 
 In the spec, the audit is defined via the [`signals`](/docs/spec/signal) parameter.
 
-You can export an eval's audit using the [`rngo audit export`](/docs/cli/audit/export) CLI command.
+You can export an eval's audit using the [`rngo audit export`](/docs/cli/audit/export) CLI command, or compare two evals with [`rngo diff`](/docs/cli/diff).
