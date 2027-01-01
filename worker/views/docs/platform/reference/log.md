@@ -153,6 +153,16 @@ home-page-loads-quickly:
   expect: result < 2000
 ```
 
+If a channel can [run several inputs at once](/docs/spec/channel/transport/exec#running-several-at-once), this query lists the commands that overlapped with the one for input 42:
+
+```sql
+SELECT i.id, i.effect, x.started_at, x.ended_at, x.exit_status
+FROM execs x
+JOIN view_inputs i ON i.id = x.input_id
+JOIN execs o ON o.input_id = 42 AND o.input_id <> x.input_id
+WHERE x.started_at < o.ended_at AND o.started_at < x.ended_at
+```
+
 ## Metadata Types
 
 The `data` of each type in the `metadata` table is listed below.
