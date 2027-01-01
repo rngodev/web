@@ -6,10 +6,10 @@ rngo supplies functions and variables to access key values and improve readabili
 
 ## Clock
 
-| Signature | Returns   | Description                                               | Example                              |
-| --------- | --------- | --------------------------------------------------------- | ------------------------------------ |
-| `now`     | timestamp | A fixed clock time from right when the simulation started | `now - days(30)`                     |
-| `offset`  | number    | The number of seconds since the simulation started        | `hz(3, hour) * (1 + offset / 86400)` |
+| Signature | Returns   | Description                                                                 | Example                              |
+| --------- | --------- | --------------------------------------------------------------------------- | ------------------------------------ |
+| `now`     | timestamp | When the eval started, or the time given by [`--now`](/docs/cli/eval#flags) | `now - days(30)`                     |
+| `offset`  | number    | The number of seconds since the simulation started                          | `hz(3, hour) * (1 + offset / 86400)` |
 
 ## Time
 

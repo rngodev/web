@@ -45,6 +45,7 @@ When an eval fails before it starts, such as when its spec is invalid, there is 
     "status": "failed",
     "error": null,
     "seed": 1,
+    "now": "2026-12-29T19:49:48.690Z",
     "scenarios": [],
     "started_at": "2026-12-29T19:49:48.701Z",
     "ended_at": "2026-12-29T19:49:49.301Z"
@@ -102,7 +103,7 @@ The JSON output follows a [JSON Schema](https://raw.githubusercontent.com/rngode
     - `errored` - it broke before it could finish
     - `unknown` - the log doesn't say, because the eval was killed, is still running, or ran with an older rngo
   - `error` - why it broke or stopped, if it ended with an error
-  - `seed`, `scenarios`, `started_at` and `ended_at` - what it ran with and when, or null if the log doesn't say
+  - `seed`, `now`, `scenarios`, `started_at` and `ended_at` - what it ran with and when, or null if the log doesn't say
 - `signals` - each [signal](/docs/spec/signal)'s `value`, `expectation` and `status`: `passed`, `failed`, `errored` if it couldn't be evaluated, or `unchecked` if it has no expectation
 - `failures` - what went wrong along the way. See [failures](#failures).
 - `effects` - how many `inputs` each effect sent, and how many of them `failed`
@@ -118,6 +119,7 @@ The JSON output follows a [JSON Schema](https://raw.githubusercontent.com/rngode
 - Eval: 01a2c35a-0e1a-70f5-92b4-6ebc7e9b6f53
 - Started: 2026-12-29T19:49:48.701Z, took 0.6s
 - Seed: 1
+- Now: 2026-12-29T19:49:48.690Z
 
 ## Signals
 
@@ -158,6 +160,7 @@ Unlike JSON, the Markdown is not versioned and may change at any time.
     <properties>
       <property name="eval" value="01a2c35a-0e1a-70f5-92b4-6ebc7e9b6f53"/>
       <property name="seed" value="1"/>
+      <property name="now" value="2026-12-29T19:49:48.690Z"/>
     </properties>
     <testcase classname="rngo.eval" name="eval" time="0.600"/>
     <testcase classname="rngo.signal" name="failed-posts">

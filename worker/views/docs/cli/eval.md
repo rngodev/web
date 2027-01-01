@@ -115,6 +115,7 @@ If a setup hook fails, the eval stops the setup hooks still running, sends nothi
 ```
 rngo eval
   seed       1
+  now        2026-12-30T22:26:07.482Z
   start      2026-12-25 22:26:07 UTC
   end        2026-12-30 22:29:07 UTC
   scenarios  small
@@ -144,6 +145,7 @@ Audit
 ✗ Failed  1 passed, 1 failed in 48.2s
 ```
 
+- `now` is what `now` means in the spec's [expressions](/docs/reference/expressions), which is when the eval started unless [`--now` or `--like`](#flags) changed it.
 - `start` is the earliest `start` of any effect, and `end` is the latest `end`, or `none` if an effect has no end. The `time` under `Simulation` is that of the last input.
 - `Setup` and `Teardown` list [hooks](/docs/spec/channel/hook) by channel, and are left out if there are none. A hook that fails has its error beneath it.
 - `Audit` lists [signals](/docs/spec/signal): `✓` passed, `✗` failed, `!` couldn't be evaluated, and `·` has no expectation. It's left out if there are none.
@@ -181,17 +183,53 @@ Use [`rngo audit export`](/docs/cli/audit/export) to get an eval's results as JS
 
 ### --dry-run
 
-Check that the simulation can be built, and do nothing else. If it can, the seed, start, end and scenarios are printed. If it fails, a code of 1 will be returned. Channels' hooks are checked, but not run.
+Check that the simulation can be built, and do nothing else. If it can, the seed, `now`, start, end and scenarios are printed. If it fails, a code of 1 will be returned. Channels' hooks are checked, but not run.
+
+### --like
+
+Repeat an earlier eval, with the same `now`, seed and [scenarios](/docs/spec/scenario):
+
+```bash
+rngo eval --like last
+```
+
+The eval can be `last`, an eval's ID, or the path of its directory or `log.sqlite`, as for [`rngo audit export`](/docs/cli/audit/export#flags).
+
+It runs the current spec, not the earlier eval's copy. If the spec hasn't changed, it sends the same inputs, so you can change the system under test and see what it does differently. Some things [can still differ](#what-can-differ).
+
+`--now`, `--seed` and `--scenario` each replace the earlier eval's value. For example, this repeats the last eval with a new seed:
+
+```bash
+rngo eval --like last --seed random
+```
+
+Passing `--scenario` replaces the whole list. Other flags, such as `--limit`, aren't reused, so pass them again.
+
+It's an error if the eval can't be found, if it ran with rngo 0.46 or older, which didn't record `now`, or if it applied a scenario that the spec no longer has.
 
 ### --limit
 
 Cap the number of inputs the eval produces.
 
+### --now
+
+Use this time as `now` in the spec's [expressions](/docs/reference/expressions), instead of when the eval starts:
+
+```bash
+rngo eval --now 2026-12-30T22:26:07.482Z
+```
+
+It can be a date, or a date and time, in any of the forms that [`start` and `end`](/docs/reference/expressions#start-and-end) accept, except an expression. It's kept to the millisecond.
+
+It sets the times of inputs, not the clock of the system under test. See [what can differ](#what-can-differ).
+
+Every eval prints its `now` as it starts and records it in the [log](/docs/reference/log#metadata-types), with or without this flag.
+
 ### --realtime
 
 Send each input to the system under test as close as possible to the input's timestamp.
 
-The default behavior is to send inputs immediately. This flag will have no impact on backdated inputs, since their timestamps have already elapsed.
+The default behavior is to send inputs immediately. This flag will have no impact on backdated inputs, since their timestamps have already elapsed. That includes inputs that [`--now` or `--like`](#flags) put in the past, so repeating a realtime eval later sends them without waiting.
 
 An input is only logged once it is due. If its channel can [run several inputs at once](/docs/spec/channel/transport/exec#running-several-at-once), it doesn't wait for those still running, unless it depends on them.
 
@@ -224,11 +262,20 @@ A new seed gives each eval different data, so it can explore other values, or ru
 
 Every eval prints its seed as it starts and records it in the [log](/docs/reference/log#metadata-types), with or without this flag.
 
-To repeat an eval, pass its seed back with the same spec and scenarios. It will make the same random choices, but some things can still differ:
-
-- times relative to `now`, which is when the eval starts
-- the system under test's responses, and any inputs built from them
+The seed alone repeats an eval's random choices, but not its times. To repeat both, use `--like`.
 
 ### --stdout
 
 Write inputs to stdout instead of sending them to their channels. Each channel's format still applies, and inputs from effects without a channel are not printed. No channel's hooks run. The audit and summary are printed to stderr, so stdout has only inputs.
+
+## What Can Differ
+
+Two evals with the same spec, seed, scenarios and `now` send the same inputs, apart from those built from the system under test's outputs. What that system does can differ:
+
+- It has its own clock. Anything it does by the current time moves on between evals, such as setting `created_at`, expiring a session or listing the last day's posts. rngo doesn't change its clock.
+- It may generate its own values, such as IDs and tokens.
+- It keeps its state, unless a [setup hook](/docs/spec/channel/hook) resets it.
+
+An input that [references an output](/docs/spec/effect/generator/reference), such as a session token, differs when the output does.
+
+The longer ago an eval's `now`, the older its data looks to the system under test. To compare two versions of it, run the evals close together.
